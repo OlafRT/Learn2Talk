@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9ac8532bbea34b4caf97b958337b98e, type: 3}
+  m_Name: ConversationSettings
+  m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.ConversationSettings
+  turnSeconds: 10
+  startingWordSlots: 3
+  maximumWordSlots: 9
+  experiencePerNewSlot: 30
+  structureWeight: 0.8
+  baseExperience: 0
+  scoreExperience: 10
+  resultSeconds: 5
+  saveKey: Learn2Talk.Communication.v1

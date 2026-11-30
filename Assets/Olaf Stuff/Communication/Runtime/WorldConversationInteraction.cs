@@ -1,0 +1,76 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Learn2Talk.Communication
+{
+    public sealed class WorldConversationInteraction : MonoBehaviour
+    {
+        [SerializeField] private ConversationController conversation;
+        [SerializeField] private Camera interactionCamera;
+        [SerializeField] private Transform playerOrigin;
+        [SerializeField, Min(.1f)] private float interactionDistance = 3;
+        [SerializeField] private LayerMask interactionLayers = ~0;
+        private readonly Collider[] nearby = new Collider[64];
+        private ConversationPartner nearestPartner, activePartner;
+        private float nextScan;
+        public Camera InteractionCamera => interactionCamera;
+        public ConversationPartner OrbPartner => conversation == null ? null : conversation.State == ConversationState.Idle ?
+            nearestPartner != null && nearestPartner.CanTalk ? nearestPartner : null :
+            conversation.State == ConversationState.PlayerTurn && activePartner != null && activePartner.CanTalk ? activePartner : null;
+        public void Configure(ConversationController controller, Camera camera, Transform origin = null)
+        { conversation = controller; interactionCamera = camera; playerOrigin = origin; }
+        private void Start() { if (interactionCamera == null) interactionCamera = Camera.main; }
+        private Vector3 Origin => playerOrigin != null ? playerOrigin.position : interactionCamera != null ? interactionCamera.transform.position : transform.position;
+        private void Update()
+        {
+            if (conversation == null) return;
+            if (conversation.IsConversationActive)
+            {
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) conversation.EndConversation();
+                return;
+            }
+            activePartner = null;
+            if (Time.unscaledTime >= nextScan) { nextScan = Time.unscaledTime + .1f; FindNearbyPartner(); }
+        }
+        public void FindNearbyPartner()
+        {
+            nearestPartner = null;
+            int count = Physics.OverlapSphereNonAlloc(Origin, interactionDistance, nearby, interactionLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                var partner = nearby[i].GetComponentInParent<ConversationPartner>();
+                if (partner == null || partner.Controller != conversation || !partner.CanTalk || partner.Personality == null) continue;
+                float distance = (nearby[i].ClosestPoint(Origin) - Origin).sqrMagnitude;
+                if (distance < best && HasLineOfSight(partner)) { best = distance; nearestPartner = partner; }
+            }
+        }
+        private bool HasLineOfSight(ConversationPartner partner)
+        {
+            if (interactionCamera == null) return true;
+            Vector3 direction = partner.transform.position - interactionCamera.transform.position;
+            return Physics.Raycast(interactionCamera.transform.position, direction.normalized, out var hit, direction.magnitude + .1f,
+                interactionLayers, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<ConversationPartner>() == partner;
+        }
+        public bool BeginOrbHold(ConversationPartner partner)
+        {
+            if (conversation == null || partner == null || !partner.CanTalk || partner.Controller != conversation) return false;
+            if (conversation.State == ConversationState.PlayerTurn) return activePartner == partner;
+            if (conversation.IsConversationActive) return false;
+            FindNearbyPartner();
+            if (nearestPartner != partner) return false;
+            activePartner = partner; conversation.SetSpeaker(playerOrigin != null ? playerOrigin : interactionCamera != null ? interactionCamera.transform : transform); partner.Talk();
+            return conversation.State == ConversationState.PlayerTurn;
+        }
+        // Explicit ray-based integration remains available, but raw NPC clicks no longer open the wheel.
+        public bool TryInteract(Ray ray)
+        {
+            if (conversation == null || conversation.IsConversationActive) return false;
+            if (!Physics.Raycast(ray, out var hit, 100, interactionLayers, QueryTriggerInteraction.Ignore)) return false;
+            var partner = hit.collider.GetComponentInParent<ConversationPartner>();
+            if (partner == null || partner.Controller != conversation || !partner.CanTalk) return false;
+            if ((hit.point - Origin).sqrMagnitude > interactionDistance * interactionDistance) return false;
+            activePartner = partner; conversation.SetSpeaker(playerOrigin != null ? playerOrigin : interactionCamera != null ? interactionCamera.transform : transform); partner.Talk(); return conversation.IsConversationActive;
+        }
+    }
+}

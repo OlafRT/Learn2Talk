@@ -1,0 +1,6 @@
+{
+    "name": "Learn2Talk.Communication",
+    "rootNamespace": "Learn2Talk.Communication",
+    "references": ["Unity.ugui", "Unity.InputSystem"],
+    "autoReferenced": true
+}

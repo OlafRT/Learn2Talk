@@ -1,0 +1,6 @@
+{
+    "name": "Learn2Talk.Communication.Editor",
+    "references": ["Learn2Talk.Communication"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

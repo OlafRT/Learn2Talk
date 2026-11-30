@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55fa2047a1aff6d4cb0718e27531ce0f, type: 3}
+  m_Name: Max
+  m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.NpcPersonality
+  displayName: Max
+  color: {r: 0.95, g: 0.57, b: 0.42, a: 1}
+  preferences:
+    kind: 0
+    mean: 10
+    scary: 5
+    greeting: 0
+    sad: 0
+    silly: 7
+  fearTolerance: 8
+  meanTolerance: 9
+  vocabulary: []
+  minimumReplyWords: 3
+  maximumReplyWords: 7
