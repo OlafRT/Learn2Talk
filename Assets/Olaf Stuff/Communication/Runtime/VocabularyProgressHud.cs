@@ -14,7 +14,7 @@ namespace Learn2Talk.Communication
         [SerializeField] private CanvasGroup notificationGroup;
         [SerializeField, Min(.5f)] private float notificationSeconds = 1.8f;
         private readonly Queue<WordDefinition> learned = new Queue<WordDefinition>();
-        private readonly HashSet<string> queuedText = new HashSet<string>();
+        private readonly HashSet<string> queuedWordIds = new HashSet<string>();
         private float notificationRemaining;
         private float targetProgress, levelFlash;
         private int displayedLevel;
@@ -30,7 +30,7 @@ namespace Learn2Talk.Communication
         private void OnDisable()
         {
             if (vocabulary != null) { vocabulary.Changed -= Refresh; vocabulary.Learned -= EnqueueWord; }
-            learned.Clear(); queuedText.Clear(); notificationRemaining = 0;
+            learned.Clear(); queuedWordIds.Clear(); notificationRemaining = 0;
             if (notificationGroup != null) notificationGroup.alpha = 0;
         }
         private void Refresh()
@@ -42,7 +42,7 @@ namespace Learn2Talk.Communication
         }
         private void EnqueueWord(WordDefinition word)
         {
-            if (word != null && queuedText.Add(word.text.ToLowerInvariant())) learned.Enqueue(word);
+            if (word != null && queuedWordIds.Add(word.id)) learned.Enqueue(word);
         }
         private void Update()
         {
@@ -52,8 +52,8 @@ namespace Learn2Talk.Communication
             experienceFill.color = Color.Lerp(new Color(.48f, .22f, .8f), new Color(.86f, .66f, 1), levelFlash / .7f);
             if (notificationRemaining <= 0 && learned.Count > 0)
             {
-                var word = learned.Dequeue(); queuedText.Remove(word.text.ToLowerInvariant());
-                notification.text = "New word learned: " + char.ToUpperInvariant(word.text[0]) + word.text.Substring(1);
+                var word = learned.Dequeue(); queuedWordIds.Remove(word.id);
+                notification.text = "New word learned: " + char.ToUpperInvariant(word.text[0]) + word.text.Substring(1) + " (" + word.category + ")";
                 notificationRemaining = notificationSeconds;
             }
             if (notificationRemaining > 0)
