@@ -14,6 +14,9 @@ namespace Learn2Talk.Communication
         [SerializeField] private Text[] categoryLabels;
         [SerializeField] private Text[] wordLabels = new Text[0];
         [SerializeField, Min(1)] private int wordFontSize = 28;
+        [SerializeField] private Vector3 npcReplyOffset = new Vector3(0, 1.65f, 0);
+        private WorldConversationInteraction worldInteraction;
+        private Camera fallbackCamera;
         private Canvas canvas;
         private bool ownsCursor;
         private bool previousCursorVisible;
@@ -36,6 +39,8 @@ namespace Learn2Talk.Communication
             canvas = GetComponent<Canvas>();
             if (conversation == null) { if (canvas != null) canvas.enabled = false; return; }
             conversation.Vocabulary.Initialize();
+            worldInteraction = conversation.GetComponent<WorldConversationInteraction>();
+            fallbackCamera = Camera.main;
             conversation.Changed += Refresh;
             conversation.Vocabulary.Changed += Refresh;
             wheel.Released += OnWordReleased;
@@ -57,6 +62,7 @@ namespace Learn2Talk.Communication
         }
         private void Update()
         {
+            PositionNpcReply();
             if (conversation != null && timer != null) timer.SetValueWithoutNotify(conversation.TimeFraction);
             if (popStarted == null) return;
             for (int i = 0; i < orbs.Length; i++)
@@ -65,6 +71,25 @@ namespace Learn2Talk.Communication
                 float scale = popStarted[i] >= 0 && t < 1 ? 1 + .5f * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) : 1;
                 orbs[i].rectTransform.localScale = Vector3.one * scale;
             }
+        }
+        private void PositionNpcReply()
+        {
+            if (conversation == null || reply == null) return;
+            var camera = worldInteraction != null ? worldInteraction.InteractionCamera : fallbackCamera;
+            var speaker = conversation.Partner;
+            bool visible = conversation.State == ConversationState.Result && speaker != null && speaker.isActiveAndEnabled && camera != null;
+            if (visible)
+            {
+                Vector3 point = camera.WorldToScreenPoint(speaker.transform.TransformPoint(npcReplyOffset));
+                visible = point.z > 0 && point.x >= 0 && point.x <= Screen.width && point.y >= 0 && point.y <= Screen.height;
+                if (visible)
+                {
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)reply.rectTransform.parent, point,
+                        canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, out var local);
+                    reply.rectTransform.localPosition = new Vector3(local.x, local.y, 0);
+                }
+            }
+            reply.enabled = visible;
         }
         public bool BeginWordPick(PointerEventData data)
         {
@@ -98,6 +123,7 @@ namespace Learn2Talk.Communication
             timer.gameObject.SetActive(choosing);
             sentence.text = wordLabels.Length == 0 && visible && !choosing ? ConversationController.Format(conversation.Sentence) : "";
             reply.text = state == ConversationState.Result ? conversation.Npc.displayName + ": " + conversation.Reply : "";
+            PositionNpcReply();
             if (feedback != null) { feedback.text = ""; feedback.gameObject.SetActive(false); }
             int slots = Mathf.Min(conversation.TurnWordSlots, orbs.Length);
             float rowWidth = Mathf.Max(1, ((RectTransform)transform).rect.width - 80);

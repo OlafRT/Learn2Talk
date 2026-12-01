@@ -46,7 +46,7 @@ ConversationPartner connects an NPC to the shared controller and its personality
 
 ConversationGameplayGate's array contains the movement/look scripts paused during PlayerTurn. Replace those references when replacing the prototype controls.
 
-NpcNonverbalResponse provides capsule reactions using a CharacterController: Amused/Pleased jumps; Frightened flees; Hurt turns away and refuses conversation. The old NPC CapsuleCollider is disabled to avoid duplicate collision. A small Facing Marker makes rotation visible. Fleeing uses collision/floor-edge probes and bounded distance/time rather than a NavMesh path planner.
+NpcNonverbalResponse provides capsule reactions using a CharacterController: Amused/Pleased jumps; Frightened flees; Hurt turns away and refuses conversation. The old NPC CapsuleCollider is disabled to avoid duplicate collision. The physical capsule is hidden behind the camera-facing NPC Artwork sprite; the old Facing Marker is disabled. Fleeing uses collision/floor-edge probes and bounded distance/time rather than a NavMesh path planner.
 
 Refusal belongs to the individual NPC for the current play session. Reset it with `ConversationPartner.AllowConversation()` or the component's **Allow Conversation Again** context menu. Existing reaction UnityEvents can drive replacement animation/AI.
 
@@ -55,3 +55,32 @@ ConversationReferent makes an object or another NPC referable: assign the WordDe
 ## Validation
 
 Before cleanup, all 30 automated checks passed. After removing optional development files, Unity compilation, scene/prefab references and a Play Mode smoke check were performed. Prior checks covered XP, learning, word coverage, hold gestures, uniform word layout, movement during replies and physical jump/flee/refusal reactions. A standalone player build has not been run.
+
+## Overhead speech and billboard artwork
+
+NPC replies now appear above the addressed NPC rather than in the bottom sentence HUD. The existing Mabook text follows that NPC and the interaction camera every frame, including while the NPC flees or the player moves. Text is hidden when its speaker is disabled, destroyed or outside the view. NPC Reply Offset on ConversationView adjusts its height. An outline improves contrast. The bottom player sentence, timer, XP bar and word-learning notification are unchanged.
+
+TestNPC has NpcBillboardDisplay and an NPC Artwork child with a SpriteRenderer. Its capsule CharacterController still handles collision, jumping and fleeing; only the original capsule MeshRenderer and Facing Marker are hidden. The four images in Assets/Images are imported as single sprites, with transparency, bottom-centre pivots and 512 pixels per unit (two-unit frame height).
+
+| Image | Displayed state |
+| --- | --- |
+| Person1Neutral | Resting/neutral or confused |
+| Person1Happy | Friendly, pleased, amused, or jumping |
+| Person1Scared | Frightened or fleeing |
+| Person1Angry | Hurt/offended or refusing conversation |
+
+Expressions normally remain for four seconds; active fleeing/jumping overrides the timed expression, and refusal stays angry until conversation is allowed again. The artwork rotates toward the viewing camera while remaining upright by default. Keep Upright can be disabled for full camera-aligned billboarding. These are visual state images; existing nonverbal movement remains active.
+
+For another NPC, add a SpriteRenderer child at its feet and NpcBillboardDisplay on its ConversationPartner object. Assign the renderer, camera and four sprite references. Hide an old mesh only when replacing its visual. The component does not add colliders or alter physics.
+
+Close-range interaction correction: visibility rays ignore colliders in Player Origin's hierarchy. Previously, the third-person camera's ray hit the player's capsule first at 1.1–1.4 units, so the valid nearby NPC was incorrectly hidden. Scenery and other NPCs still block visibility. Player Origin should reference the player root, not the camera.
+
+Manual regression checks: 1.1, 1.4, 2.0 and 2.8 units all expose the hold orb; an intervening cube blocks it, and deleting the cube restores it. Overhead reply projection matched its NPC anchor with zero pixel error before and after NPC/camera movement. Billboard alignment was 1.0, and all four requested sprites were observed switching correctly. Unity compilation and Console checks were clean. No temporary validation objects, profiles or new test folders were retained.
+
+## Player billboard walking frames
+
+Player now has PlayerBillboardAnimator and a Player Artwork SpriteRenderer child. PlayerIdle, PlayerWalkLeft and PlayerWalkRight are imported as transparent single sprites with matching bottom-centre pivots and 512 pixels per unit. The original capsule MeshRenderer is hidden, while the CharacterController and movement/camera setup remain in use.
+
+The artwork faces the viewing camera, upright by default like the NPC. Actual horizontal displacement drives animation: the two walking frames alternate every 0.16 seconds while moving, and PlayerIdle returns when motion stops. Gravity/vertical settling and camera-only rotation do not animate walking. Frame Seconds, Movement Threshold and Keep Upright are adjustable on PlayerBillboardAnimator. The animator remains active when dialogue pauses the movement script, allowing it to show idle.
+
+Play Mode verification observed both walking sprites during 2.82 units of physical movement, PlayerIdle after stopping, and billboard alignment of 1.0 after moving the camera. Compilation/Console checks were clean. No temporary validation scripts or objects were retained.

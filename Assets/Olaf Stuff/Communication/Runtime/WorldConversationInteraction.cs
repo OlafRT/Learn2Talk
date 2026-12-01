@@ -11,6 +11,7 @@ namespace Learn2Talk.Communication
         [SerializeField, Min(.1f)] private float interactionDistance = 3;
         [SerializeField] private LayerMask interactionLayers = ~0;
         private readonly Collider[] nearby = new Collider[64];
+        private readonly RaycastHit[] visibilityHits = new RaycastHit[64];
         private ConversationPartner nearestPartner, activePartner;
         private float nextScan;
         public Camera InteractionCamera => interactionCamera;
@@ -49,8 +50,21 @@ namespace Learn2Talk.Communication
         {
             if (interactionCamera == null) return true;
             Vector3 direction = partner.transform.position - interactionCamera.transform.position;
-            return Physics.Raycast(interactionCamera.transform.position, direction.normalized, out var hit, direction.magnitude + .1f,
-                interactionLayers, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<ConversationPartner>() == partner;
+            return TryWorldHit(new Ray(interactionCamera.transform.position, direction.normalized), direction.magnitude + .1f, out var hit)
+                && hit.collider.GetComponentInParent<ConversationPartner>() == partner;
+        }
+        private bool TryWorldHit(Ray ray, float distance, out RaycastHit nearestHit)
+        {
+            nearestHit = default; float nearestDistance = float.MaxValue;
+            int count = Physics.RaycastNonAlloc(ray, visibilityHits, distance, interactionLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = visibilityHits[i];
+                // The follow camera sees through its own player, but never through scenery or another NPC.
+                if (playerOrigin != null && hit.collider.transform.IsChildOf(playerOrigin)) continue;
+                if (hit.distance < nearestDistance) { nearestHit = hit; nearestDistance = hit.distance; }
+            }
+            return nearestDistance < float.MaxValue;
         }
         public bool BeginOrbHold(ConversationPartner partner)
         {
@@ -66,7 +80,7 @@ namespace Learn2Talk.Communication
         public bool TryInteract(Ray ray)
         {
             if (conversation == null || conversation.IsConversationActive) return false;
-            if (!Physics.Raycast(ray, out var hit, 100, interactionLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (!TryWorldHit(ray, 100, out var hit)) return false;
             var partner = hit.collider.GetComponentInParent<ConversationPartner>();
             if (partner == null || partner.Controller != conversation || !partner.CanTalk) return false;
             if ((hit.point - Origin).sqrMagnitude > interactionDistance * interactionDistance) return false;
