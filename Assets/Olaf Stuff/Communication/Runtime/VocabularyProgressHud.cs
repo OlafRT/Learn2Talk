@@ -53,7 +53,7 @@ namespace Learn2Talk.Communication
             if (notificationRemaining <= 0 && learned.Count > 0)
             {
                 var word = learned.Dequeue(); queuedWordIds.Remove(word.id);
-                notification.text = "New word learned: " + char.ToUpperInvariant(word.text[0]) + word.text.Substring(1) + " (" + word.category + ")";
+                notification.text = !string.IsNullOrEmpty(word.discoveryMessage) ? word.discoveryMessage : "New word learned: " + char.ToUpperInvariant(word.text[0]) + word.text.Substring(1) + " (" + word.category + ")";
                 notificationRemaining = notificationSeconds;
             }
             if (notificationRemaining > 0)

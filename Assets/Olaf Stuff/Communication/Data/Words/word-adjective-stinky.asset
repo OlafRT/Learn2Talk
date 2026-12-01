@@ -15,7 +15,7 @@ MonoBehaviour:
   id: word-adjective-stinky
   text: stinky
   category: 2
-  initiallyKnown: 1
+  initiallyKnown: 0
   emotions:
     kind: 0
     mean: 2
@@ -23,6 +23,9 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 5
+  voiceClip: {fileID: 0}
+  storyOnly: 0
+  discoveryMessage: 
   verbUse: 2
   pronounCase: 0
   number: 0

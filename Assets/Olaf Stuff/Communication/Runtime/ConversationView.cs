@@ -177,7 +177,7 @@ namespace Learn2Talk.Communication
                 }
             }
             for (int i = 0; i < categoryLabels.Length; i++)
-                categoryLabels[i].color = conversation.Vocabulary.HasKnown((WordCategory)i) ? Color.white : new Color(0.4f, 0.46f, 0.52f);
+                categoryLabels[i].color = conversation.Vocabulary.CanUseCategory((WordCategory)i) ? Color.white : new Color(0.4f, 0.46f, 0.52f);
             wheel.Refresh();
         }
         private void RestoreCursor()

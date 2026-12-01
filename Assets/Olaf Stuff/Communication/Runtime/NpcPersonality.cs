@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Learn2Talk.Communication
 {
-    public enum NpcReaction { Listening, Confused, Friendly, Pleased, Hurt, Frightened, Amused, Neutral }
+    public enum NpcReaction { Listening, Confused, Friendly, Pleased, Hurt, Frightened, Amused, Neutral, Mean, Stunned }
     [CreateAssetMenu(menuName = "Learn2Talk/NPC Personality")]
     public sealed class NpcPersonality : ScriptableObject
     {
@@ -12,7 +12,10 @@ namespace Learn2Talk.Communication
         public EmotionValues preferences;
         [Range(0, 10)] public float fearTolerance = 4;
         [Range(0, 10)] public float meanTolerance = 4;
-        [Tooltip("NPC's own known words. Empty means all words in the shared database, including words the player has not learned.")]
+        public bool isAdult;
+        [Min(1)] public int vocabularyLimit = 24;
+        [Range(0, 3)] public int newWordsPerReply = 1;
+        [Tooltip("NPC's own vocabulary. Empty uses a limited database subset, never story-only words.")]
         public List<WordDefinition> vocabulary = new List<WordDefinition>();
         [Range(1, 12)] public int minimumReplyWords = 3;
         [Range(1, 12)] public int maximumReplyWords = 7;
@@ -21,7 +24,8 @@ namespace Learn2Talk.Communication
         {
             if (!hasWords) return NpcReaction.Confused;
             if (result.emotions.scary > fearTolerance) return NpcReaction.Frightened;
-            if (result.emotions.mean > meanTolerance && preferences.mean < 6) return NpcReaction.Hurt;
+            if (result.emotions.mean > 0 && result.emotions.mean > result.emotions.kind) return NpcReaction.Mean;
+            if (result.emotions.kind + result.emotions.greeting > 0) return NpcReaction.Pleased;
             if (result.emotions.silly > 0) return NpcReaction.Amused;
             if (result.structure < 65) return NpcReaction.Confused;
             if (result.emotionalFit >= 65) return NpcReaction.Pleased;

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 namespace Learn2Talk.Communication
 {
@@ -28,9 +29,15 @@ namespace Learn2Talk.Communication
             if (conversation.IsConversationActive)
             {
                 if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) conversation.EndConversation();
-                return;
+                if (conversation.State == ConversationState.PlayerTurn) return;
             }
             activePartner = null;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && interactionCamera != null &&
+                (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+            {
+                var ray = interactionCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+                if (TryWorldHit(ray, 100, out var hit) && hit.collider.TryGetComponent<StoryInteractable>(out var item)) TryUseStoryObject(item);
+            }
             if (Time.unscaledTime >= nextScan) { nextScan = Time.unscaledTime + .1f; FindNearbyPartner(); }
         }
         public void FindNearbyPartner()
@@ -66,6 +73,20 @@ namespace Learn2Talk.Communication
             }
             return nearestDistance < float.MaxValue;
         }
+        public bool CanUseStoryObject(StoryInteractable item)
+        {
+            if (!isActiveAndEnabled || conversation == null || conversation.State == ConversationState.PlayerTurn || item == null || !item.CanUse(playerOrigin)) return false;
+            if (interactionCamera == null) return true;
+            Vector3 direction = item.transform.position - interactionCamera.transform.position;
+            return TryWorldHit(new Ray(interactionCamera.transform.position, direction.normalized), direction.magnitude + .1f, out var hit) &&
+                hit.collider.GetComponentInParent<StoryInteractable>() == item;
+        }
+        public bool TryUseStoryObject(StoryInteractable item)
+        {
+            if (!CanUseStoryObject(item)) return false;
+            if (conversation.IsConversationActive) conversation.EndConversation();
+            return item.TryUse(playerOrigin);
+        }
         public bool BeginOrbHold(ConversationPartner partner)
         {
             if (conversation == null || partner == null || !partner.CanTalk || partner.Controller != conversation) return false;
@@ -79,8 +100,10 @@ namespace Learn2Talk.Communication
         // Explicit ray-based integration remains available, but raw NPC clicks no longer open the wheel.
         public bool TryInteract(Ray ray)
         {
-            if (conversation == null || conversation.IsConversationActive) return false;
+            if (conversation == null || conversation.State == ConversationState.PlayerTurn) return false;
             if (!TryWorldHit(ray, 100, out var hit)) return false;
+            if (hit.collider.TryGetComponent<StoryInteractable>(out var item)) return TryUseStoryObject(item);
+            if (conversation.IsConversationActive) return false;
             var partner = hit.collider.GetComponentInParent<ConversationPartner>();
             if (partner == null || partner.Controller != conversation || !partner.CanTalk) return false;
             if ((hit.point - Origin).sqrMagnitude > interactionDistance * interactionDistance) return false;

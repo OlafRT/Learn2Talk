@@ -13,11 +13,10 @@ MonoBehaviour:
   m_Name: ConversationSettings
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.ConversationSettings
   turnSeconds: 10
-  startingWordSlots: 3
+  startingWordSlots: 1
   maximumWordSlots: 9
   experiencePerNewSlot: 30
   structureWeight: 0.8
   baseExperience: 0
   scoreExperience: 10
   resultSeconds: 5
-  saveKey: Learn2Talk.Communication.v1

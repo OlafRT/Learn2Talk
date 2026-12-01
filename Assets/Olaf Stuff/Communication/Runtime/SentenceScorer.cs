@@ -14,7 +14,7 @@ namespace Learn2Talk.Communication
     // A small English grammar, not a semantic/AI language model. Absurd grammatical sentences are intentional.
     public static class SentenceScorer
     {
-        public static SentenceResult Evaluate(IReadOnlyList<WordDefinition> words, EmotionValues preferences, float structureWeight)
+        public static SentenceResult Evaluate(IReadOnlyList<WordDefinition> words, EmotionValues preferences, float structureWeight, int languageLevel = 9)
         {
             var result = new SentenceResult();
             if (words.Count == 0) { result.feedback = "No words this turn."; return result; }
@@ -22,6 +22,7 @@ namespace Learn2Talk.Communication
             var parser = new Parser(words);
             bool complete = parser.Sentence();
             result.structure = complete ? (words.Count == 1 ? 80 : 100) : Mathf.Min(60, 60f * parser.Furthest / words.Count);
+            if (languageLevel <= 4 && IsDevelopmentalPhrase(words, languageLevel)) result.structure = 100;
             result.feedback = complete ? "Recognizable sentence structure." : "Try a subject + verb, then what or where. Check verb forms too.";
             foreach (var word in words) result.emotions += word.emotions;
             float emotionTotal = result.emotions.Sum;
@@ -32,6 +33,37 @@ namespace Learn2Talk.Communication
             float weight = Mathf.Clamp(structureWeight, 0.51f, 1);
             result.total = result.structure * weight + result.emotionalFit * (1 - weight);
             return result;
+        }
+        private static bool IsDevelopmentalPhrase(IReadOnlyList<WordDefinition> words, int level)
+        {
+            int preposition = -1;
+            for (int i = 0; i < words.Count; i++)
+            {
+                if (ConversationSettings.UnlockLevel(words[i].category) > level) return false;
+                if (words[i].category != WordCategory.Preposition) continue;
+                if (preposition >= 0) return false;
+                preposition = i;
+            }
+            return preposition < 0 ? EarlyClause(words, 0, words.Count) :
+                EarlyClause(words, 0, preposition) && EarlyNounPhrase(words, preposition + 1, words.Count);
+        }
+        private static bool EarlyClause(IReadOnlyList<WordDefinition> words, int start, int end)
+        {
+            int verb = -1;
+            for (int i = start; i < end; i++)
+                if (words[i].category == WordCategory.Verb) { if (verb >= 0) return false; verb = i; }
+            if (verb < 0) return EarlyNounPhrase(words, start, end);
+            return EarlyNounPhrase(words, start, verb) && (verb + 1 == end || EarlyNounPhrase(words, verb + 1, end));
+        }
+        private static bool EarlyNounPhrase(IReadOnlyList<WordDefinition> words, int start, int end)
+        {
+            int nouns = 0;
+            for (int i = start; i < end; i++)
+            {
+                if (words[i].category == WordCategory.Noun) nouns++;
+                else if (words[i].category != WordCategory.Adjective) return false;
+            }
+            return nouns == 1;
         }
 
         private sealed class Parser

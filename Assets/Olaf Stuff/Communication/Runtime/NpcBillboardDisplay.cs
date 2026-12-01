@@ -16,6 +16,9 @@ namespace Learn2Talk.Communication
         private NpcNonverbalResponse body;
         private NpcExpression reactionExpression;
         private float expressionRemaining;
+        private Vector3 restingLocalPosition;
+        private Quaternion restingLocalRotation;
+        private bool capturedPose;
         public NpcExpression CurrentExpression { get; private set; }
         public Sprite CurrentSprite => artwork != null ? artwork.sprite : null;
 
@@ -26,6 +29,7 @@ namespace Learn2Talk.Communication
         }
         private void Awake()
         {
+            CapturePose();
             partner = GetComponent<ConversationPartner>(); body = GetComponent<NpcNonverbalResponse>();
             if (viewingCamera == null) viewingCamera = Camera.main;
         }
@@ -39,13 +43,14 @@ namespace Learn2Talk.Communication
             if (partner != null) partner.Reacted -= ObserveReaction;
             expressionRemaining = 0; reactionExpression = CurrentExpression = NpcExpression.Neutral;
             if (artwork != null) artwork.sprite = neutral;
+            if (artwork != null && capturedPose) { artwork.transform.localPosition = restingLocalPosition; artwork.transform.localRotation = restingLocalRotation; }
         }
         private void ObserveReaction(NpcReaction reaction)
         {
             switch (reaction)
             {
-                case NpcReaction.Frightened: reactionExpression = NpcExpression.Scared; break;
-                case NpcReaction.Hurt: reactionExpression = NpcExpression.Angry; break;
+                case NpcReaction.Stunned: case NpcReaction.Frightened: reactionExpression = NpcExpression.Scared; break;
+                case NpcReaction.Mean: case NpcReaction.Hurt: reactionExpression = NpcExpression.Angry; break;
                 case NpcReaction.Amused: case NpcReaction.Pleased: case NpcReaction.Friendly: reactionExpression = NpcExpression.Happy; break;
                 default: reactionExpression = NpcExpression.Neutral; break;
             }
@@ -58,6 +63,7 @@ namespace Learn2Talk.Communication
             var expression = expressionRemaining > 0 ? reactionExpression : NpcExpression.Neutral;
             if (body != null && body.BodyState == NpcBodyState.JoyJump) expression = NpcExpression.Happy;
             if (body != null && body.BodyState == NpcBodyState.Fleeing) expression = NpcExpression.Scared;
+            if (body != null && body.IsIncapacitated) expression = NpcExpression.Scared;
             if (partner.RefusesConversation) expression = NpcExpression.Angry;
             CurrentExpression = expression;
             Sprite image = expression == NpcExpression.Angry ? angry : expression == NpcExpression.Scared ? scared :
@@ -71,6 +77,21 @@ namespace Learn2Talk.Communication
                 if (direction.sqrMagnitude > .0001f) artwork.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
             }
             else artwork.transform.rotation = viewingCamera.transform.rotation;
+            CapturePose();
+            artwork.transform.localPosition = restingLocalPosition;
+            if (body != null && body.CollapseProgress > 0)
+            {
+                float progress = Mathf.SmoothStep(0, 1, body.CollapseProgress);
+                Vector3 feet = artwork.transform.position;
+                Quaternion flat = Quaternion.LookRotation(Vector3.up, transform.forward);
+                artwork.transform.rotation = Quaternion.Slerp(artwork.transform.rotation, flat, progress);
+                artwork.transform.position = feet + Vector3.up * (.03f * progress);
+            }
+        }
+        private void CapturePose()
+        {
+            if (capturedPose || artwork == null) return;
+            restingLocalPosition = artwork.transform.localPosition; restingLocalRotation = artwork.transform.localRotation; capturedPose = true;
         }
     }
 }

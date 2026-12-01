@@ -29,9 +29,13 @@ namespace Learn2Talk.Communication
             var categories = new List<WordDefinition>[9];
             for (int i = 0; i < categories.Length; i++) categories[i] = new List<WordDefinition>();
             var source = npc.vocabulary.Count > 0 ? npc.vocabulary : database.words;
+            int included = 0;
             foreach (var word in source)
-                if (word != null && database.words.Contains(word) && !categories[(int)word.category].Contains(word))
-                    categories[(int)word.category].Add(word);
+                if (word != null && !word.storyOnly && database.words.Contains(word) && !categories[(int)word.category].Contains(word))
+                {
+                    if (included >= Mathf.Max(1, npc.vocabularyLimit)) break;
+                    categories[(int)word.category].Add(word); included++;
+                }
             int minimum = Mathf.Clamp(npc.minimumReplyWords, 1, 12);
             int maximum = Mathf.Clamp(npc.maximumReplyWords, minimum, 12);
             var patterns = new List<WordCategory[]>();
@@ -57,6 +61,23 @@ namespace Learn2Talk.Communication
                 for (int i = 0; i < count; i++)
                     result.Add(Pick(categories[available[Random.Range(0, available.Count)]], npc.preferences, reaction));
             }
+            // Guarantee an emotional response when the NPC knows a matching word, while
+            // sampling both the word and its position freshly from its own vocabulary.
+            bool mirrorMean = reaction == NpcReaction.Mean;
+            bool mirrorKind = reaction == NpcReaction.Friendly || reaction == NpcReaction.Pleased;
+            if (mirrorMean || mirrorKind)
+            {
+                var matching = new List<WordDefinition>();
+                foreach (var pool in categories) foreach (var word in pool)
+                    if (mirrorMean ? word.emotions.mean > word.emotions.kind : word.emotions.kind > word.emotions.mean) matching.Add(word);
+                bool already = result.Exists(w => mirrorMean ? w.emotions.mean > w.emotions.kind : w.emotions.kind > w.emotions.mean);
+                if (!already && matching.Count > 0 && result.Count > 0)
+                {
+                    var word = matching[Random.Range(0, matching.Count)];
+                    int slot = result.FindIndex(w => w.category == word.category);
+                    result[slot >= 0 ? slot : result.Count - 1] = word;
+                }
+            }
             return result;
         }
 
@@ -80,7 +101,8 @@ namespace Learn2Talk.Communication
             {
                 case NpcReaction.Frightened: score += (word.emotions.scary + word.emotions.sad) * .5f; break;
                 case NpcReaction.Hurt: score += word.emotions.sad * .7f; break;
-                case NpcReaction.Friendly: score += (word.emotions.kind + word.emotions.greeting) * .4f; break;
+                case NpcReaction.Mean: score += word.emotions.mean * 5; score /= 1 + word.emotions.kind * 2; break;
+                case NpcReaction.Pleased: case NpcReaction.Friendly: score += (word.emotions.kind + word.emotions.greeting) * 5; score /= 1 + word.emotions.mean * 2; break;
                 case NpcReaction.Amused: case NpcReaction.Confused: score += word.emotions.silly * .4f; break;
             }
             return Mathf.Max(.01f, score);

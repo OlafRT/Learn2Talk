@@ -35,8 +35,7 @@ namespace Learn2Talk.Communication.Editor
         };
         private static readonly HashSet<string> Starter = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Noun:table", "Noun:poop", "Noun:pants", "Verb:love", "Verb:fart", "Adjective:stinky", "Adverb:slowly",
-            "Pronoun:I", "Pronoun:you", "Pronoun:me", "Determiner:the", "Preposition:under", "Conjunction:but", "Interjection:hey"
+            "Noun:mom", "Noun:dad", "Noun:car", "Noun:dog", "Noun:moon"
         };
         private static bool In(string word, string csv) => Array.IndexOf(csv.Split(','), word) >= 0;
 
@@ -56,9 +55,19 @@ namespace Learn2Talk.Communication.Editor
                 foreach (string text in Sheet[c].Split(',')) if (Add(db, text.Trim(), (WordCategory)c)) added++;
                 foreach (string text in Extras[c].Split(',')) if (Add(db, text.Trim(), (WordCategory)c)) added++;
             }
+            foreach(string noun in new[]{"mom","dad","car","moon"}) if(Add(db,noun,WordCategory.Noun)) added++;
+            if(Add(db,"move",WordCategory.Verb)) added++;
+            foreach(string adverb in new[]{"where","not"}) if(Add(db,adverb,WordCategory.Adverb)) added++;
+            if(Add(db,"Fuck",WordCategory.Interjection)) added++;
             foreach (var word in db.words)
             {
                 word.initiallyKnown = Starter.Contains(word.category + ":" + word.text);
+                if (word.text.Equals("Fuck", StringComparison.OrdinalIgnoreCase))
+                {
+                    word.storyOnly = true;
+                    word.discoveryMessage = "Word of Power learned: FUCK (Interjection)";
+                    word.emotions = new EmotionValues { mean = 10, scary = 2, silly = 4 };
+                }
                 EditorUtility.SetDirty(word);
             }
             EditorUtility.SetDirty(db); return added;

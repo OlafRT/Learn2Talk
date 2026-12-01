@@ -83,7 +83,7 @@ namespace Learn2Talk.Communication
             Vector2 center = rectTransform.rect.center;
             for (int sector = 0; sector < 9; sector++)
             {
-                bool available = conversation != null && conversation.State == ConversationState.PlayerTurn && conversation.Vocabulary.HasKnown((WordCategory)sector);
+                bool available = conversation != null && conversation.State == ConversationState.PlayerTurn && conversation.Vocabulary.CanUseCategory((WordCategory)sector);
                 Color tint = !available ? disabledColor : sector == highlighted ? highlightColor : normalColor;
                 for (int step = 0; step < 12; step++)
                 {

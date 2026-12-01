@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Learn2Talk.Communication
 {
-    public enum NpcBodyState { Idle, JoyJump, Fleeing, TurnedAway }
+    public enum NpcBodyState { Idle, JoyJump, Fleeing, TurnedAway, Stunned, RunningToFaint, Fainting, Fainted }
 
     [RequireComponent(typeof(ConversationPartner), typeof(CharacterController))]
     public sealed class NpcNonverbalResponse : MonoBehaviour
@@ -14,15 +14,30 @@ namespace Learn2Talk.Communication
         [SerializeField, Min(.1f)] private float maximumFleeSeconds = 3;
         [SerializeField, Min(0)] private float referenceRange = 30;
         [SerializeField] private LayerMask movementLayers = ~0;
+        [Header("Power word panic")]
+        [SerializeField, Min(.1f)] private float panicRunSeconds = 1.2f;
+        [SerializeField, Min(.1f)] private float panicRunDistance = 3;
+        [SerializeField, Min(.1f)] private float collapseSeconds = .4f;
+        [SerializeField, Min(.1f)] private float faintedSeconds = 10;
         private ConversationPartner partner;
         private CharacterController character;
         private float verticalSpeed, remaining, desiredFearDistance;
         private Vector3 lastFearPosition;
         private Transform turnAwayFrom;
+        private Transform panicOrigin;
+        private Vector3 panicDirection, panicStart;
+        private float standingHeight, standingRadius, standingStep;
+        private Vector3 standingCenter;
+        private bool capsuleCaptured, capsuleLowered;
         private readonly RaycastHit[] probes = new RaycastHit[16];
         private static readonly float[] steerAngles = { 0, 35, -35, 70, -70 };
         public NpcBodyState BodyState { get; private set; }
         public Transform FearSource { get; private set; }
+        public bool IsIncapacitated => BodyState == NpcBodyState.Stunned || BodyState == NpcBodyState.RunningToFaint ||
+            BodyState == NpcBodyState.Fainting || BodyState == NpcBodyState.Fainted;
+        public float CollapseProgress => BodyState == NpcBodyState.Fainted ? 1 : BodyState == NpcBodyState.Fainting ?
+            Mathf.Clamp01(1 - remaining / collapseSeconds) : 0;
+        public void SetPanicOrigin(Transform doorway) { panicOrigin = doorway; }
         public void Configure(Transform player) { defaultSpeaker = player; }
         private void Awake() { partner = GetComponent<ConversationPartner>(); character = GetComponent<CharacterController>(); }
         private void OnEnable()
@@ -34,6 +49,7 @@ namespace Learn2Talk.Communication
         {
             if (partner != null) { partner.Reacted -= Respond; partner.SetBusy(false); }
             BodyState = NpcBodyState.Idle; verticalSpeed = 0;
+            RestoreCapsule();
         }
         private void Respond(NpcReaction reaction)
         {
@@ -46,9 +62,21 @@ namespace Learn2Talk.Communication
         {
             if (character == null) character = GetComponent<CharacterController>();
             if (partner == null) partner = GetComponent<ConversationPartner>();
+            RestoreCapsule();
             FearSource = null; turnAwayFrom = null;
             switch (reaction)
             {
+                case NpcReaction.Stunned:
+                    Vector3 origin = panicOrigin != null ? panicOrigin.position : speaker != null ? speaker.position : transform.position - transform.forward;
+                    panicDirection = transform.position - origin; panicDirection.y = 0;
+                    if (panicDirection.sqrMagnitude < .001f) panicDirection = transform.forward;
+                    panicDirection.Normalize();
+                    // Head into the room and sideways, rather than back through the doorway or into the player.
+                    panicDirection = (panicDirection + Vector3.Cross(Vector3.up, panicDirection) * .9f).normalized;
+                    panicStart = transform.position; remaining = panicRunSeconds;
+                    BodyState = NpcBodyState.RunningToFaint; partner.SetBusy(true); break;
+                case NpcReaction.Mean:
+                    remaining = 2; turnAwayFrom = speaker; BodyState = NpcBodyState.TurnedAway; partner.SetBusy(true); break;
                 case NpcReaction.Amused: case NpcReaction.Pleased:
                     BodyState = NpcBodyState.JoyJump; verticalSpeed = Mathf.Sqrt(40 * jumpHeight); partner.SetBusy(true); break;
                 case NpcReaction.Frightened:
@@ -72,7 +100,24 @@ namespace Learn2Talk.Communication
                 if (BodyState == NpcBodyState.JoyJump) FinishMotion();
             }
             Vector3 movement = Vector3.zero;
-            if (BodyState == NpcBodyState.Fleeing)
+            if (BodyState == NpcBodyState.RunningToFaint)
+            {
+                remaining -= Time.deltaTime;
+                if (remaining <= 0 || FlatDistance(transform.position, panicStart) >= panicRunDistance)
+                { BodyState = NpcBodyState.Fainting; remaining = collapseSeconds; }
+                else { movement = SafeFleeDirection(panicDirection) * runSpeed; Face(movement); }
+            }
+            else if (BodyState == NpcBodyState.Fainting)
+            {
+                remaining -= Time.deltaTime;
+                if (remaining <= 0) { BodyState = NpcBodyState.Fainted; remaining = faintedSeconds; LowerCapsule(); }
+            }
+            else if (BodyState == NpcBodyState.Fainted)
+            {
+                remaining -= Time.deltaTime;
+                if (remaining <= 0) FinishMotion();
+            }
+            else if (BodyState == NpcBodyState.Fleeing)
             {
                 if (FearSource != null) lastFearPosition = FearSource.position;
                 remaining -= Time.deltaTime;
@@ -85,7 +130,11 @@ namespace Learn2Talk.Communication
                     Face(away);
                 }
             }
-            else if (BodyState == NpcBodyState.TurnedAway && turnAwayFrom != null) Face(transform.position - turnAwayFrom.position);
+            else if (BodyState == NpcBodyState.TurnedAway || BodyState == NpcBodyState.Stunned)
+            {
+                if (BodyState == NpcBodyState.TurnedAway && turnAwayFrom != null) Face(transform.position - turnAwayFrom.position);
+                if (!partner.RefusesConversation) { remaining -= Time.deltaTime; if (remaining <= 0) FinishMotion(); }
+            }
             verticalSpeed -= 20 * Time.deltaTime;
             character.Move((movement + Vector3.up * verticalSpeed) * Time.deltaTime);
         }
@@ -113,7 +162,26 @@ namespace Learn2Talk.Communication
             direction.y = 0;
             if (direction.sqrMagnitude > .001f) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 360 * Time.deltaTime);
         }
-        private void FinishMotion() { BodyState = NpcBodyState.Idle; if (partner != null) partner.SetBusy(false); }
+        private void LowerCapsule()
+        {
+            if (!capsuleCaptured)
+            {
+                capsuleCaptured = true; standingHeight = character.height; standingRadius = character.radius;
+                standingCenter = character.center; standingStep = character.stepOffset;
+            }
+            character.stepOffset = .05f;
+            character.radius = Mathf.Min(.12f, standingRadius);
+            character.height = Mathf.Max(.25f, character.radius * 2);
+            character.center = standingCenter - Vector3.up * ((standingHeight - character.height) * .5f);
+            capsuleLowered = true;
+        }
+        private void RestoreCapsule()
+        {
+            if (!capsuleLowered || character == null) return;
+            character.height = standingHeight; character.radius = standingRadius;
+            character.center = standingCenter; character.stepOffset = standingStep; capsuleLowered = false;
+        }
+        private void FinishMotion() { RestoreCapsule(); BodyState = NpcBodyState.Idle; if (partner != null) partner.SetBusy(false); }
         private static float FlatDistance(Vector3 a, Vector3 b) { a.y = b.y = 0; return Vector3.Distance(a, b); }
     }
 }

@@ -23,6 +23,9 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 8
+  voiceClip: {fileID: 0}
+  storyOnly: 0
+  discoveryMessage: 
   verbUse: 2
   pronounCase: 0
   number: 2

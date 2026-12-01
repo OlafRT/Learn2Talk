@@ -15,7 +15,7 @@ MonoBehaviour:
   id: word-i
   text: I
   category: 4
-  initiallyKnown: 1
+  initiallyKnown: 0
   emotions:
     kind: 0
     mean: 0
@@ -23,6 +23,9 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 0
+  voiceClip: {fileID: 0}
+  storyOnly: 0
+  discoveryMessage: 
   verbUse: 2
   pronounCase: 1
   number: 0

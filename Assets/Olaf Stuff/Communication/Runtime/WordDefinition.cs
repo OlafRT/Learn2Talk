@@ -43,6 +43,11 @@ namespace Learn2Talk.Communication
         public WordCategory category;
         public bool initiallyKnown;
         public EmotionValues emotions;
+        [Header("Voice and discovery")]
+        public AudioClip voiceClip;
+        [Tooltip("Never included in ordinary NPC vocabularies; unlocked by story interactions.")]
+        public bool storyOnly;
+        public string discoveryMessage;
         [Header("Grammar (only used by the relevant category)")]
         public VerbUse verbUse = VerbUse.Transitive;
         public PronounCase pronounCase;

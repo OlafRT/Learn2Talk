@@ -13,6 +13,9 @@ namespace Learn2Talk.Communication
     {
         [SerializeField] private PlayerVocabulary vocabulary;
         [SerializeField] private ConversationSettings settings;
+        [SerializeField] private WordVoicePlayer playerVoice;
+        [SerializeField] private DaycareStory story;
+        private List<WordDefinition> replyOverride;
         [SerializeField, Min(0)] private float npcReplyDelay = 1.2f;
         [SerializeField] private ReactionEvent onNpcReaction = new ReactionEvent();
         private readonly List<WordDefinition> sentence = new List<WordDefinition>();
@@ -29,6 +32,7 @@ namespace Learn2Talk.Communication
         public ConversationPartner Partner { get; private set; }
         public Transform Speaker { get; private set; }
         public void SetSpeaker(Transform speaker) { Speaker = speaker; }
+        public void SetReplyOverride(List<WordDefinition> words, NpcReaction reaction) { replyOverride = words; Reaction = reaction; }
         public SentenceResult Result { get; private set; }
         public NpcReaction Reaction { get; private set; }
         public float TimeRemaining { get; private set; }
@@ -44,7 +48,7 @@ namespace Learn2Talk.Communication
         {
             if (npc == null || State == ConversationState.PlayerTurn || State == ConversationState.NpcTurn) return;
             if (partner != null && !partner.CanTalk) return;
-            Partner = partner;
+            Partner = partner; replyOverride = null;
             vocabulary.Initialize(); Npc = npc; sentence.Clear(); Result = null; Reply = ""; LearnedWords = "";
             TurnWordSlots = vocabulary.WordSlots;
             Reaction = NpcReaction.Listening; AwardedExperience = 0;
@@ -53,10 +57,12 @@ namespace Learn2Talk.Communication
         public bool SelectCategory(WordCategory category)
         {
             if (State != ConversationState.PlayerTurn || sentence.Count >= TurnWordSlots) return false;
+            if (!vocabulary.CanUseCategory(category)) return false;
             vocabulary.GetKnown(category, candidates);
             if (candidates.Count == 0) return false;
             // Deliberately sample all known words uniformly; no hidden grammar correction or reroll.
             sentence.Add(candidates[UnityEngine.Random.Range(0, candidates.Count)]);
+            if (playerVoice != null) playerVoice.PlayWord(sentence[sentence.Count - 1]);
             Changed?.Invoke();
             if (sentence.Count >= TurnWordSlots) Submit();
             return true;
@@ -64,8 +70,9 @@ namespace Learn2Talk.Communication
         public void Submit()
         {
             if (State != ConversationState.PlayerTurn) return;
-            Result = SentenceScorer.Evaluate(sentence, Npc.preferences, settings.structureWeight);
+            Result = SentenceScorer.Evaluate(sentence, Npc.preferences, settings.structureWeight, vocabulary.Level);
             Reaction = Npc.React(Result, sentence.Count > 0);
+            if (story != null) story.ProcessSentence(this);
             State = ConversationState.NpcTurn; replyRemaining = npcReplyDelay; TimeRemaining = 0;
             AwardedExperience = sentence.Count == 0 ? 0 : settings.baseExperience + Mathf.RoundToInt(Result.total / 100 * settings.scoreExperience);
             if (AwardedExperience > 0) vocabulary.AwardExperience(AwardedExperience);
@@ -81,33 +88,38 @@ namespace Learn2Talk.Communication
             else if (State == ConversationState.NpcTurn)
             {
                 replyRemaining -= Time.deltaTime;
-                if (replyRemaining <= 0) CompleteReply();
+                if (replyRemaining <= 0 && (playerVoice == null || !playerVoice.IsBusy)) CompleteReply();
             }
             else if (State == ConversationState.Result)
             {
                 resultRemaining -= Time.deltaTime;
-                if (resultRemaining <= 0) EndConversation();
+                if (resultRemaining <= 0 && (Partner == null || Partner.GetComponent<WordVoicePlayer>() == null || !Partner.GetComponent<WordVoicePlayer>().IsBusy)) EndConversation();
             }
         }
         private void CompleteReply()
         {
-            var words = Npc.GenerateReply(vocabulary.Database, Reaction);
-            for (int attempt = 0; attempt < 8 && Format(words) == previousReply; attempt++)
+            var words = replyOverride ?? Npc.GenerateReply(vocabulary.Database, Reaction);
+            for (int attempt = 0; replyOverride == null && attempt < 8 && Format(words) == previousReply; attempt++)
                 words = Npc.GenerateReply(vocabulary.Database, Reaction);
             var learned = new List<string>();
             if (words.Count > 0)
             {
                 Reply = Format(words);
-                foreach (var word in words) if (vocabulary.Learn(word)) learned.Add(word.text);
+                foreach (var word in words)
+                    if (!word.storyOnly && learned.Count < Npc.newWordsPerReply && vocabulary.Learn(word)) learned.Add(word.text);
             }
             else Reply = "...";
             previousReply = Reply;
             LearnedWords = string.Join(", ", learned);
             resultRemaining = Mathf.Max(0.5f, settings.resultSeconds);
+            var voice = Partner != null ? Partner.GetComponent<WordVoicePlayer>() : null;
+            if (voice != null) resultRemaining = Mathf.Max(resultRemaining, voice.PlayWords(words));
             State = ConversationState.Result; Changed?.Invoke();
         }
         public void EndConversation()
         {
+            if (playerVoice != null) playerVoice.StopSpeech();
+            if (Partner != null && Partner.TryGetComponent<WordVoicePlayer>(out var voice)) voice.StopSpeech();
             State = ConversationState.Idle; Npc = null; Partner = null; TimeRemaining = 0; sentence.Clear(); Changed?.Invoke();
         }
         private void OnDisable() { if (IsConversationActive) EndConversation(); }
@@ -119,9 +131,10 @@ namespace Learn2Talk.Communication
                 if (i > 0) builder.Append(' ');
                 string value = words[i].text;
                 builder.Append(i == 0 && value.Length > 0 ? char.ToUpperInvariant(value[0]) + value.Substring(1) : value);
-                if (words[i].category == WordCategory.Interjection) builder.Append('!');
+                if (words[i].category == WordCategory.Interjection && !words[i].storyOnly) builder.Append('!');
             }
-            if (words.Count > 0 && words[words.Count - 1].category != WordCategory.Interjection) builder.Append('.');
+            if (words.Count > 0 && words[0].storyOnly) builder.Append('!');
+            else if (words.Count > 0 && words[words.Count - 1].category != WordCategory.Interjection) builder.Append('.');
             return builder.ToString();
         }
     }

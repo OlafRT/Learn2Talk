@@ -15,14 +15,41 @@ MonoBehaviour:
   displayName: Bo
   color: {r: 0.63, g: 0.67, b: 0.94, a: 1}
   preferences:
-    kind: 7
+    kind: 6
     mean: 0
     scary: 0
-    greeting: 4
-    sad: 8
-    silly: 0
-  fearTolerance: 2
+    greeting: 5
+    sad: 0
+    silly: 7
+  fearTolerance: 4
   meanTolerance: 4
-  vocabulary: []
-  minimumReplyWords: 3
-  maximumReplyWords: 7
+  isAdult: 0
+  vocabularyLimit: 24
+  newWordsPerReply: 1
+  vocabulary:
+  - {fileID: 11400000, guid: 06eaaa6d6eed5db4da2b0f905c24ae17, type: 2}
+  - {fileID: 11400000, guid: 09d0098a245731247a78fe002e0f5bc0, type: 2}
+  - {fileID: 11400000, guid: 361fb9348992af34cbc6b5b772e6a302, type: 2}
+  - {fileID: 11400000, guid: 7f5a8c6c3cce41441a1b49ca5c896fb3, type: 2}
+  - {fileID: 11400000, guid: 01ab52aa8703b8047b018ac79426a2d0, type: 2}
+  - {fileID: 11400000, guid: b029fed9e15e64f409bdc6ba7dc4f91e, type: 2}
+  - {fileID: 11400000, guid: 7cc7f754004a86440a12889385e29a61, type: 2}
+  - {fileID: 11400000, guid: f081d74ad3e2685439ce2b09c1a56476, type: 2}
+  - {fileID: 11400000, guid: dc8bdf9c87b6ddd4f9fd92d0fe76a662, type: 2}
+  - {fileID: 11400000, guid: 0a4aa84e8e48c954681406b488cc58da, type: 2}
+  - {fileID: 11400000, guid: 83c1a83a51ee7764aa7c50c665f4d640, type: 2}
+  - {fileID: 11400000, guid: 9bab4a13723eb3c499e8e110594b136f, type: 2}
+  - {fileID: 11400000, guid: 450ab2c86f1157a48a6063e41c20b1a0, type: 2}
+  - {fileID: 11400000, guid: b4bdc4a630272b34ab11a8963ef36bea, type: 2}
+  - {fileID: 11400000, guid: a480c8405a97f0d4d810e1ac6a81ff69, type: 2}
+  - {fileID: 11400000, guid: 09f4ff8321011b74280413a7d33db7b6, type: 2}
+  - {fileID: 11400000, guid: 8ac55602c8813f24fb1f4c882382278f, type: 2}
+  - {fileID: 11400000, guid: 6656d338efeaf814185cefc214c8713e, type: 2}
+  - {fileID: 11400000, guid: 1ce6150872e98f24aba0e37a20be0e0c, type: 2}
+  - {fileID: 11400000, guid: 770e7036e6a54bd4c80186197dbd31fc, type: 2}
+  - {fileID: 11400000, guid: 113bfb38c1406274ab41d8e4ee3a3aee, type: 2}
+  - {fileID: 11400000, guid: 234f364a18069b642b3b4c623efc7928, type: 2}
+  - {fileID: 11400000, guid: b34babaab7515e3459bd3db020e37dab, type: 2}
+  - {fileID: 11400000, guid: 0ddcec693267a2a4e825f17f701db2fc, type: 2}
+  minimumReplyWords: 2
+  maximumReplyWords: 4
