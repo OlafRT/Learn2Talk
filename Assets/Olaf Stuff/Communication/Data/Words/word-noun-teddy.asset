@@ -15,7 +15,7 @@ MonoBehaviour:
   id: word-noun-teddy
   text: teddy
   category: 0
-  initiallyKnown: 0
+  initiallyKnown: 1
   emotions:
     kind: 5
     mean: 0

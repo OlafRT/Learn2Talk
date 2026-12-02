@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: word-noun-cow
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.WordDefinition
   id: word-noun-cow
-  text: cow
+  text: moo-moo
   category: 0
   initiallyKnown: 0
   emotions:

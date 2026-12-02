@@ -14,6 +14,10 @@ namespace Learn2Talk.Communication
         [SerializeField] private Text[] categoryLabels;
         [SerializeField] private Text[] wordLabels = new Text[0];
         [SerializeField, Min(1)] private int wordFontSize = 28;
+        [Header("Wheel sounds")]
+        [SerializeField] private AudioSource wheelAudio;
+        [SerializeField] private AudioClip wheelOpenSound, wordSelectedSound;
+        [SerializeField, Range(0, 1)] private float wheelSoundVolume = .8f;
         [SerializeField] private Vector3 npcReplyOffset = new Vector3(0, 1.65f, 0);
         private WorldConversationInteraction worldInteraction;
         private Camera fallbackCamera;
@@ -98,10 +102,13 @@ namespace Learn2Talk.Communication
                 data.position, data.pressEventCamera, out var localPoint);
             wheel.rectTransform.localPosition = new Vector3(localPoint.x, localPoint.y, 0);
             IsPickingWord = true; Refresh();
-            if (wheel.BeginHold(data)) return true;
+            if (wheel.BeginHold(data)) { PlayWheelSound(wheelOpenSound); return true; }
             IsPickingWord = false; Refresh(); return false;
         }
-        private void OnWordReleased(bool accepted) { IsPickingWord = false; Refresh(); }
+        private void OnWordReleased(bool accepted)
+        { if (accepted) PlayWheelSound(wordSelectedSound); IsPickingWord = false; Refresh(); }
+        private void PlayWheelSound(AudioClip clip)
+        { if (wheelAudio != null && clip != null) wheelAudio.PlayOneShot(clip, wheelSoundVolume); }
         private void Refresh()
         {
             var state = conversation.State;

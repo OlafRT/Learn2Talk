@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: word-friend
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.WordDefinition
   id: word-friend
-  text: friend
+  text: buddy
   category: 0
   initiallyKnown: 0
   emotions:

@@ -307,3 +307,35 @@ PowerWordOverlay now begins a watching phase when the TV video actually starts p
 Full TVVideo.mp4 Play Mode playback measured darkness 0 at startup, 0.15 at four seconds, 0.46 at eight, 0.80 at twelve, and 0.99 at sixteen. The reveal began near seventeen seconds with continuous darkness and trails; the TV switched off after playback, and the effect finished normally. A second playback visually confirmed the mid-video TV cutout, and story reset cleared the overlay. Compilation passed and current Console error checks were clean. Runtime validation overrides were discarded on leaving Play Mode.
 
 The TV clear cutout was subsequently tightened from +/-0.61 local units to the Video Screen quad's exact +/-0.5 bounds, so the TV bezel is darkened too. Darken Playback Fraction on TelevisionPresentation is now 0.7: full darkness arrives around 12 seconds into the current clip, instead of near 17 seconds. Play Mode playback verified full darkness before the word reveal, with the TV screen alone unobscured; the tighter cutout was visually checked. Compilation passed and current Console error checks were clean.
+
+## Voice recordings wired from Assets/Audio/VoiceLines
+
+84 category-and-word matches are assigned to WordDefinition.voiceClip, out of 346 word entries. Matching ignores letter case and accepts the existing Conjuction-Audio folder as Conjunction. Noun/verb Fart and Poop use their separate recordings. Four unmatched noun recordings (Doggy, Kitty, Mommy and Num-Num) remain unassigned rather than substituting different displayed words. Docs/VoiceLineAudit.md lists all 262 missing recordings by category and all 84 assignments.
+
+Asset validation confirmed all assigned clips have non-zero duration and exact category/spelling matches. Play Mode checks queued Table, Love and You through both the player and Mia's existing WordVoicePlayer components and verified playback began, advanced to You and completed. No runtime code was changed. Current Console error checks were clean; runtime test state was discarded on leaving Play Mode.
+
+## Definitive team vocabulary replaces the expanded catalogue
+
+The active database and WordDefinition asset folder now contain exactly 180 entries from the final team table. Fart(Toot) is represented as the two permitted alternatives Fart and Toot; duplicate Want and Silently cells are collapsed. Interjection punctuation is handled by the sentence formatter. Mommy replaces Mom, Daddy replaces Dad, Kitty replaces Cat, Buddy replaces Friend, Moo-Moo replaces Cow, Poo-poo replaces the old verb Poop, and Scared replaces Scary. Existing assets/IDs are retained where appropriate; 191 unreferenced obsolete word assets were removed after scanning scene/asset dependencies. Audio source files were preserved.
+
+Five starting nouns are Mommy, Daddy, Dog, Ball and Teddy. Category starters now use Jump instead of removed Play. The three children retain distinct 24-word pools and the worker a 64-word pool, all restricted to the final vocabulary. Mia's remote clue uses Remote under table or Remote sleep under table. The fart-jump ambient reaction now says Yuck, which is on the final list. The Bo introduction remains unchanged.
+
+Both Verb Fuck and Interjection Fuck are story-only. TV discovery teaches both grammatical uses with a single power-word notification; either can trigger the worker's existing panic/escape sequence afterward. Neither is included in normal NPC pools or automatic category starter grants. Learn supports an optional notification flag for silently granting the alternate usage.
+
+72 existing matching recordings are assigned, including the newly matching Mommy and Kitty files; 108 entries need recordings. Different pronunciations are not silently substituted. Docs/WordList.md is the complete current list and Docs/VoiceLineAudit.md contains every missing recording, assignment and unused audio file. The editor menu now syncs only the definitive list, so it cannot reintroduce the old expanded vocabulary.
+
+Validation passed for exact database/asset counts, an idempotent resync, all required entries, matching audio names, restricted NPC pools and 800 generated replies. Play Mode checked the five starting nouns, Bo's short lesson and double jump, the remote clue, all nine usable categories, both power usages staying locked until TV discovery, one power popup and the verb usage triggering worker panic. Compilation and current Console error checks passed. Runtime test progression was discarded; no standalone build was run.
+
+## Approved additions from the remaining recordings
+
+The vocabulary now also includes the 16 words covered by previously unused recordings: nouns Bear, Cat, Cow, Doggy, Friend, Num-Num and Toilet; verb Poop; adjectives Awful, Crunchy, Delicious, Disgusting, Fuzzy, Silent and Smelly; pronoun We. Each has its matching clip, category, grammar and emotional values. New IDs avoid collisions with existing renamed assets such as Kitty/Cat and Poo-poo/Poop, preserving their distinct references and recordings.
+
+All 16 additions are included across the NPC pools without expanding their 24/24/24/64 limits. The five starting nouns remain unchanged; none of these additions are initially known. The catalogue's authoritative list includes them, so resync preserves them. Docs/WordList.md and Docs/VoiceLineAudit.md now report 196 entries, all 88 recordings in use, and 108 entries still needing audio.
+
+Validation confirmed unique IDs, all 16 clip assignments, no unused recordings, unchanged starting vocabulary, valid NPC pools and an idempotent resync. 640 generated replies retained the topic and valid database membership. Compilation and current Console error checks passed. No runtime code was changed.
+
+## Dialogue wheel button sounds
+
+ConversationView plays Assets/Audio/SoundEffects/UIButton2.mp3 when a valid hold opens the wheel, and UIButton1.mp3 only after a word is accepted. Cancelled gestures, centre releases and locked categories do not play the selection sound. A dedicated 2D Dialogue Wheel Audio source under Communication System continues playing when the wheel object closes and does not interrupt word voices. Wheel Sound Volume is adjustable on ConversationView (default 0.8).
+
+Play Mode pointer-event checks verified opening audio, successful selection audio surviving wheel closure, and silence for cancelled/locked selections. Compilation and current Console error checks passed. Test progress was discarded on leaving Play Mode.

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: word-noun-daddy
   text: daddy
   category: 0
-  initiallyKnown: 0
+  initiallyKnown: 1
   emotions:
     kind: 8
     mean: 0
@@ -23,7 +23,7 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 0
-  voiceClip: {fileID: 0}
+  voiceClip: {fileID: 8300000, guid: e8dfc111f9d8ff046b83628c6d33a2c5, type: 3}
   storyOnly: 0
   discoveryMessage: 
   verbUse: 2

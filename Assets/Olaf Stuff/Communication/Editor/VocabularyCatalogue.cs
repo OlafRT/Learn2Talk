@@ -8,38 +8,26 @@ namespace Learn2Talk.Communication.Editor
     public static class VocabularyCatalogue
     {
         private const string Root = "Assets/Olaf Stuff/Communication";
-        // Transcribed by category from the supplied spreadsheet image. Duplicate spellings keep separate usages.
+        // Definitive team vocabulary plus the approved words with existing recordings.
         private static readonly string[] Sheet =
         {
-            "table,remote,fart,chair,wall,bear,cow,cat,friend,toilet,poop,pants",
-            "fart,smell,jump,walk,love,hate,smile,sniff,wash,poop",
-            "stinky,smelly,blue,black,green,brown,awful,disgusting,pretty,quiet,deadly,silent",
-            "slowly,quickly,quietly,silently,stupidly,almost",
-            "they,you,me,I,someone,we,us,he,she,it,one,who,what",
-            "the,many,my",
-            "under,over,above,during,after",
-            "but,although",
-            "hey,ouch,hello"
-        };
-        private static readonly string[] Extras =
-        {
-            "banana,socks,teddy,dinosaur,booger,belly,monster,grandma,grandpa,mummy,daddy,baby,teacher,duck,chicken,pickle,broccoli,biscuit,cookie,pudding,jelly,worm,slug,snail,spider,bug,butt,bum,bellybutton,underpants,nappy,diaper,potty,snot,burp,hiccup,giggle,bubbles,cuddle,kiss,hug,princess,pirate,dragon,unicorn,robot,cheese,sausage,pancake,cupcake,cake,milk,juice,water,soup,porridge,toy,ball,block,crayon,blanket,bed,bath,shoes,hair,nose,toes,feet,tummy,sand,puddle,treasure,snow,sunshine,rain,rainbow,vacuum,toothbrush,slime,elephant,hamster,puppy,kitten,dog,carrot,potato,spaghetti,yoghurt,bogey",
-            "eat,sleep,dance,wriggle,wiggle,tickle,hug,kiss,lick,bite,drool,burp,sneeze,giggle,whisper,shout,scream,cry,cuddle,share,steal,hide,chase,splash,squish,stomp,roar,wobble,roll,crawl,sit,throw,drop,poke,gobble,munch,toot,help,squeeze,touch,drink,laugh,hop,spin,frown,pout,sulk,want,need",
-            "sticky,squishy,wobbly,tiny,huge,soggy,slimy,fluffy,grumpy,hungry,sleepy,angry,happy,silly,wet,dry,dirty,clean,naked,itchy, ticklish,gooey,crunchy,yucky,yummy,delicious,naughty,brave,friendly,gigantic,wonky,pink,purple,yellow,red,orange,spotty,fuzzy,round,soft,loud",
-            "loudly,gently,happily,sadly,backwards,upstairs,downstairs,again,together,very,really,secretly,angrily,bravely,everywhere,wiggly",
-            "mine,yours,ours,nobody,everybody",
-            "a,an,your,his,her,our,some,this,that,these,those,another,every,no",
-            "in,on,behind,beside,with,without,near,inside,outside,before,between,around,through",
-            "and,or,because,so,if,when",
-            "oops,yay,yuck,ew,hooray,whee,uh-oh,whoops,shh,bye,please,thanks,peekaboo,ta-da"
+            "table,remote,fart,chair,wall,teddy,moo-moo,kitty,buddy,potty,poop,pants,diaper,food,dog,dinosaur,mommy,daddy,ball,milk,apocalypse,binky,boo-boo,choo-choo,poopzilla,fartnado,snugglemonster,existentialism,bear,cat,cow,doggy,friend,num-num,toilet",
+            "fart,toot,smell,jump,walk,love,hate,smile,sniff,wash,poo-poo,eat,drink,cry,hug,want,bite,sleep,disintegrate,annihilate,Fuck,burp,crawl,chase,drool,lick,kiss,dance,poop",
+            "stinky,wet,blue,black,green,brown,stinkalicious,yucky,pretty,quiet,scared,hungry,angry,brave,clean,sleepy,deadly,yummy,dirty,dry,fluffy,friendly,super-duper,gigantic,gooey,grumpy,happy,yellow,awful,crunchy,delicious,disgusting,fuzzy,silent,smelly",
+            "slowly,fast,quietly,silently,stupidly,almost,now,again,really,never,together,angrily,backwards,bravely,everywhere,gently,happily,loudly,not,quickly,sadly,secretly,roughly,very,where,wiggly,outside",
+            "they,you,me,I,someone,everybody,mine,he,she,it,nobody,one,what,who,ours,us,yours,we",
+            "the,many,my,a,your,some,no,this,that,more,what",
+            "under,over,above,during,after,in,on,with,without,behind,inside,around,before,beside,between,near,outside,through",
+            "but,although,and,or,because,so,if,when",
+            "hey,ouch,hello,waaah,oops,yay,wow,yuck,aww,shh,boo,KABOOOOM,ABRACADABRA,goo-goo ga-ga,Fuck"
         };
         private static readonly HashSet<string> Starter = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Noun:mom", "Noun:dad", "Noun:car", "Noun:dog", "Noun:moon"
+            "Noun:mommy", "Noun:daddy", "Noun:dog", "Noun:ball", "Noun:teddy"
         };
         private static bool In(string word, string csv) => Array.IndexOf(csv.Split(','), word) >= 0;
 
-        [MenuItem("Learn2Talk/Expand Vocabulary")]
+        [MenuItem("Learn2Talk/Sync Definitive Vocabulary")]
         public static void ExpandVocabulary()
         {
             var db = AssetDatabase.LoadAssetAtPath<WordDatabase>(Root + "/Data/WordDatabase.asset");
@@ -53,19 +41,18 @@ namespace Learn2Talk.Communication.Editor
             for (int c = 0; c < Sheet.Length; c++)
             {
                 foreach (string text in Sheet[c].Split(',')) if (Add(db, text.Trim(), (WordCategory)c)) added++;
-                foreach (string text in Extras[c].Split(',')) if (Add(db, text.Trim(), (WordCategory)c)) added++;
             }
-            foreach(string noun in new[]{"mom","dad","car","moon"}) if(Add(db,noun,WordCategory.Noun)) added++;
-            if(Add(db,"move",WordCategory.Verb)) added++;
-            foreach(string adverb in new[]{"where","not"}) if(Add(db,adverb,WordCategory.Adverb)) added++;
-            if(Add(db,"Fuck",WordCategory.Interjection)) added++;
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int c = 0; c < Sheet.Length; c++)
+                foreach (string text in Sheet[c].Split(',')) allowed.Add(((WordCategory)c) + ":" + text);
+            db.words.RemoveAll(w => w == null || !allowed.Contains(w.category + ":" + w.text));
             foreach (var word in db.words)
             {
                 word.initiallyKnown = Starter.Contains(word.category + ":" + word.text);
                 if (word.text.Equals("Fuck", StringComparison.OrdinalIgnoreCase))
                 {
                     word.storyOnly = true;
-                    word.discoveryMessage = "Word of Power learned: FUCK (Interjection)";
+                    word.discoveryMessage = word.category == WordCategory.Interjection ? "Word of Power learned: FUCK (Interjection)" : "";
                     word.emotions = new EmotionValues { mean = 10, scary = 2, silly = 4 };
                 }
                 EditorUtility.SetDirty(word);
@@ -84,14 +71,29 @@ namespace Learn2Talk.Communication.Editor
         private static bool Add(WordDatabase db, string text, WordCategory category)
         {
             if (db.words.Exists(w => w != null && w.category == category && string.Equals(w.text, text, StringComparison.OrdinalIgnoreCase))) return false;
+            string oldText = category == WordCategory.Noun && text == "mommy" ? "mom" :
+                category == WordCategory.Noun && text == "kitty" ? "cat" :
+                category == WordCategory.Noun && text == "buddy" ? "friend" :
+                category == WordCategory.Noun && text == "moo-moo" ? "cow" :
+                category == WordCategory.Verb && text == "poo-poo" ? "poop" :
+                category == WordCategory.Adjective && text == "scared" ? "scary" : null;
+            var renamed = oldText == null ? null : db.words.Find(w => w.category == category && w.text.Equals(oldText, StringComparison.OrdinalIgnoreCase));
+            if (renamed != null)
+            {
+                renamed.text = text; renamed.voiceClip = null; Grammar(renamed); EditorUtility.SetDirty(renamed); return false;
+            }
             var word = ScriptableObject.CreateInstance<WordDefinition>();
-            word.id = "word-" + category.ToString().ToLowerInvariant() + "-" + text.ToLowerInvariant();
+            string baseId = "word-" + category.ToString().ToLowerInvariant() + "-" + text.ToLowerInvariant();
+            word.id = baseId;
+            int suffix = 2;
+            while (db.words.Exists(w => w.id == word.id)) word.id = baseId + "-" + suffix++;
             word.text = text; word.category = category; word.emotions = Emotions(text.ToLowerInvariant());
             Grammar(word);
             string path = Root + "/Data/Words/" + word.id + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<WordDefinition>(path);
-            if (existing != null) { UnityEngine.Object.DestroyImmediate(word); word = existing; }
-            else AssetDatabase.CreateAsset(word, path);
+            if (existing != null && existing.category == category && existing.text.Equals(text, StringComparison.OrdinalIgnoreCase))
+            { UnityEngine.Object.DestroyImmediate(word); word = existing; }
+            else AssetDatabase.CreateAsset(word, AssetDatabase.GenerateUniqueAssetPath(path));
             db.words.Add(word); return true;
         }
         private static EmotionValues Emotions(string word)
@@ -110,6 +112,18 @@ namespace Learn2Talk.Communication.Editor
             if (In(word,"yay,hooray,whee,peekaboo,ta-da")) { e.silly = 7; e.kind = 4; }
             if (In(word,"bye,hello,hey")) e.greeting = 8;
             if (In(word,"oops,whoops,uh-oh,yuck,ew")) e.silly = 5;
+            if (word == "hate") e.mean = 7;
+            if (word == "love") e.kind = 8;
+            if (In(word,"mommy,buddy,snugglemonster,aww")) e.kind = 8;
+            if (In(word,"moo-moo,boo-boo,choo-choo,binky,poopzilla,fartnado,poo-poo,stinkalicious,super-duper,goo-goo ga-ga,ABRACADABRA".ToLowerInvariant())) e.silly = 8;
+            if (In(word,"apocalypse,poopzilla,fartnado,scared,kaboooom")) e.scary = 8;
+            if (In(word,"disintegrate,annihilate")) { e.mean = 9; e.scary = 7; }
+            if (In(word,"angry,grumpy")) e.mean = 5;
+            if (word == "stinkalicious") e.mean = 2;
+            if (word == "waaah") e.sad = 8;
+            if (word == "wow") e.silly = 6;
+            if (In(word,"doggy,cat,friend")) e.kind = 5;
+            if (word == "num-num") { e.kind = 3; e.silly = 7; }
             return e;
         }
         private static void Grammar(WordDefinition word)
@@ -119,14 +133,14 @@ namespace Learn2Talk.Communication.Editor
             {
                 word.acceptedSubjects = "I|you|we|they|plural";
                 word.verbUse = VerbUse.Transitive;
-                if (In(text,"fart,jump,walk,smile,poop,sleep,dance,wriggle,wiggle,drool,burp,sneeze,giggle,cry,stomp,roar,wobble,crawl,sit,toot,laugh,hop,spin,frown,pout,sulk")) word.verbUse = VerbUse.Intransitive;
+                if (In(text,"fart,jump,walk,smile,poo-poo,poop,sleep,dance,wriggle,wiggle,drool,burp,sneeze,giggle,cry,stomp,roar,wobble,crawl,sit,toot,laugh,hop,spin,frown,pout,sulk")) word.verbUse = VerbUse.Intransitive;
                 if (In(text,"sniff,wash,eat,whisper,shout,scream,hide,splash,roll,drink,munch,gobble")) word.verbUse |= VerbUse.Intransitive;
                 if (text == "smell") word.verbUse = VerbUse.Linking | VerbUse.Transitive | VerbUse.Intransitive;
             }
             if (word.category == WordCategory.Noun)
             {
                 word.number = In(text,"pants,socks,underpants,bubbles,shoes,toes,feet") ? GrammaticalNumber.Plural : GrammaticalNumber.Singular;
-                word.canStandAlone = In(text,"poop,snot,slime,cheese,spaghetti,yoghurt,jelly,milk,juice,water,soup,porridge,hair,sand,snow,sunshine,rain,grandma,grandpa,mummy,daddy");
+                word.canStandAlone = In(text,"poop,food,num-num,existentialism,mommy,snot,slime,cheese,spaghetti,yoghurt,jelly,milk,juice,water,soup,porridge,hair,sand,snow,sunshine,rain,grandma,grandpa,mummy,daddy");
             }
             if (word.category == WordCategory.Pronoun)
             {

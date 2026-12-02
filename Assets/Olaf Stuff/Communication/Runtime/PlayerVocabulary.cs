@@ -42,11 +42,11 @@ namespace Learn2Talk.Communication
             EnsureUnlockedWords();
         }
         public bool Knows(WordDefinition word) => word != null && known.Contains(word.id);
-        public bool Learn(WordDefinition word)
+        public bool Learn(WordDefinition word, bool notify = true)
         {
             Initialize();
             if (word == null || !database.words.Contains(word) || !known.Add(word.id)) return false;
-            Changed?.Invoke(); Learned?.Invoke(word); return true;
+            Changed?.Invoke(); if (notify) Learned?.Invoke(word); return true;
         }
         public int AwardConversationExperience(float sentenceScore)
         {

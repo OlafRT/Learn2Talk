@@ -34,7 +34,7 @@ namespace Learn2Talk.Prototype
                 var body = partner.GetComponent<NpcNonverbalResponse>();
                 if (body != null && (body.IsIncapacitated || body.BodyState == NpcBodyState.Fleeing)) continue;
                 partner.ReactTo(NpcReaction.Mean);
-                partner.SayAmbient("Ew", replySeconds);
+                partner.SayAmbient("Yuck", replySeconds);
             }
         }
     }

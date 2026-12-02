@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: word-verb-poop
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.WordDefinition
   id: word-verb-poop
-  text: poop
+  text: poo-poo
   category: 1
   initiallyKnown: 0
   emotions:

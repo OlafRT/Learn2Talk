@@ -35,7 +35,7 @@ namespace Learn2Talk.Communication
             switch (category)
             {
                 case WordCategory.Noun: return "dog";
-                case WordCategory.Verb: return "play";
+                case WordCategory.Verb: return "jump";
                 case WordCategory.Adjective: return "happy";
                 case WordCategory.Preposition: return "under";
                 case WordCategory.Pronoun: return "you";

@@ -64,7 +64,7 @@ namespace Learn2Talk.Communication
             if (Stage < DaycareStage.ClueGiven) Advance(DaycareStage.ClueGiven);
             var clue = new List<WordDefinition>();
             // Deliberately toddler-like, varied clues pointing at the real table.
-            foreach (string text in UnityEngine.Random.value < .5f ? new[] { "remote", "hide", "under", "table" } : new[] { "remote", "sleep", "under", "table" })
+            foreach (string text in UnityEngine.Random.value < .5f ? new[] { "remote", "under", "table" } : new[] { "remote", "sleep", "under", "table" })
             {
                 var word = clueGiver.Personality.vocabulary.Find(w => w != null && Is(w, text));
                 if (word != null) clue.Add(word);
@@ -88,6 +88,8 @@ namespace Learn2Talk.Communication
         {
             if (Stage != DaycareStage.WatchingTelevision) return false;
             vocabulary.Learn(powerWord);
+            foreach (var word in vocabulary.Database.words)
+                if (word != powerWord && word.storyOnly && Is(word, powerWord.text)) vocabulary.Learn(word, false);
             if (player.TryGetComponent<WordVoicePlayer>(out var voice)) voice.PlayWord(powerWord);
             Advance(DaycareStage.PowerLearned); return true;
         }
@@ -155,7 +157,7 @@ namespace Learn2Talk.Communication
         { Stage = DaycareStage.FindingWords; ApplyStage(); }
         private bool ContainsPowerWord(IReadOnlyList<WordDefinition> words)
         {
-            foreach (var word in words) if (word == powerWord) return true;
+            foreach (var word in words) if (word == powerWord || word.storyOnly && Is(word, powerWord.text)) return true;
             return false;
         }
         private static bool Is(WordDefinition word, string text) => string.Equals(word.text, text, StringComparison.OrdinalIgnoreCase);

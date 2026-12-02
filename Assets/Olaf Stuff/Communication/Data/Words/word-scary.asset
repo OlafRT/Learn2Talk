@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: word-scary
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.WordDefinition
   id: word-scary
-  text: scary
+  text: scared
   category: 2
   initiallyKnown: 0
   emotions:

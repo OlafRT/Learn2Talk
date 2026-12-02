@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: word-noun-mom
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.WordDefinition
   id: word-noun-mom
-  text: mom
+  text: mommy
   category: 0
   initiallyKnown: 1
   emotions:
@@ -23,7 +23,7 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 0
-  voiceClip: {fileID: 0}
+  voiceClip: {fileID: 8300000, guid: 5d4284b0092aea349bdba500a6641cc1, type: 3}
   storyOnly: 0
   discoveryMessage: 
   verbUse: 2
