@@ -37,6 +37,7 @@ namespace Learn2Talk.Communication
             initialized = true;
             known.Clear(); Experience = 0;
             foreach (var word in database.words) if (word.initiallyKnown) known.Add(word.id);
+            EnsureUnlockedWords();
         }
         public bool Knows(WordDefinition word) => word != null && known.Contains(word.id);
         public bool Learn(WordDefinition word)
@@ -47,7 +48,28 @@ namespace Learn2Talk.Communication
         }
         public void AwardExperience(int amount)
         {
-            Initialize(); Experience += Mathf.Max(0, amount); Changed?.Invoke();
+            Initialize(); Experience += Mathf.Max(0, amount);
+            var starters = EnsureUnlockedWords();
+            Changed?.Invoke();
+            foreach (var starter in starters) Learned?.Invoke(starter);
+        }
+        private List<WordDefinition> EnsureUnlockedWords()
+        {
+            var learned = new List<WordDefinition>();
+            foreach (WordCategory category in Enum.GetValues(typeof(WordCategory)))
+            {
+                if (!IsCategoryUnlocked(category) || HasKnown(category)) continue;
+                WordDefinition starter = null;
+                string preferred = ConversationSettings.StarterWord(category);
+                foreach (var word in database.words)
+                {
+                    if (word.category != category || word.storyOnly) continue;
+                    if (starter == null) starter = word;
+                    if (string.Equals(word.text, preferred, StringComparison.OrdinalIgnoreCase)) { starter = word; break; }
+                }
+                if (starter != null && known.Add(starter.id)) learned.Add(starter);
+            }
+            return learned;
         }
         public void GetKnown(WordCategory category, List<WordDefinition> output)
         {

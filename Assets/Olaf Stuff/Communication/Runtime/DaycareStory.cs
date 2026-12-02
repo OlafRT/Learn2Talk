@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Learn2Talk.Communication
 {
-    public enum DaycareStage { FindingWords, ClueGiven, RemoteFound, PowerLearned, Escaped }
+    public enum DaycareStage { FindingWords, ClueGiven, RemoteFound, PowerLearned, Escaped, WatchingTelevision }
 
     // Story decisions use word identities, not the displayed/randomly punctuated sentence.
     public sealed class DaycareStory : MonoBehaviour
@@ -17,9 +16,9 @@ namespace Learn2Talk.Communication
         [SerializeField] private GameObject remote;
         [SerializeField] private Transform remoteHand;
         [SerializeField] private Vector3 heldRemoteScale = new Vector3(.16f, .08f, .38f);
-        [SerializeField] private Collider exitBarrier;
+        [SerializeField] private HingedExitDoor exitDoor;
         [SerializeField] private WordDefinition powerWord;
-        [SerializeField] private Text ending;
+        [SerializeField] private WinScreen winScreen;
         [SerializeField] private Behaviour[] disableOnEnding = new Behaviour[0];
         private readonly List<KeyValuePair<Behaviour, bool>> endingControls = new List<KeyValuePair<Behaviour, bool>>();
         private Transform remoteWorldParent;
@@ -27,8 +26,10 @@ namespace Learn2Talk.Communication
         private Quaternion remoteWorldRotation;
         private bool capturedRemote;
         public bool HasRemote => Stage >= DaycareStage.RemoteFound;
+        public bool IsTelevisionOn => Stage == DaycareStage.WatchingTelevision || Stage == DaycareStage.PowerLearned || Stage == DaycareStage.Escaped;
         public DaycareStage Stage { get; private set; }
         public bool WorkerIsStunned => daycareWorker != null && daycareWorker.TryGetComponent<NpcNonverbalResponse>(out var body) && body.IsIncapacitated;
+        public bool WorkerHasFainted => daycareWorker != null && daycareWorker.TryGetComponent<NpcNonverbalResponse>(out var body) && body.BodyState == NpcBodyState.Fainted;
         private void OnEnable() { if (vocabulary != null) vocabulary.ProgressReset += ResetStory; }
         private void OnDisable()
         {
@@ -45,17 +46,14 @@ namespace Learn2Talk.Communication
         }
         private void Update()
         {
-            if (exitBarrier == null) return;
-            bool open = Stage == DaycareStage.Escaped || Stage >= DaycareStage.PowerLearned && WorkerIsStunned;
-            exitBarrier.enabled = !open;
-            if (exitBarrier.TryGetComponent<Renderer>(out var door)) door.enabled = exitBarrier.enabled;
+            if (exitDoor != null) exitDoor.SetOpen(Stage == DaycareStage.Escaped || Stage == DaycareStage.PowerLearned && WorkerHasFainted);
         }
         public void ProcessSentence(ConversationController controller)
         {
             if (Stage == DaycareStage.Escaped) return;
-            if (controller.Partner == daycareWorker && Stage >= DaycareStage.PowerLearned && ContainsPowerPhrase(controller.Sentence))
+            if (controller.Partner == daycareWorker && Stage == DaycareStage.PowerLearned && ContainsPowerWord(controller.Sentence))
             {
-                if (daycareWorker.TryGetComponent<NpcNonverbalResponse>(out var body)) body.SetPanicOrigin(exitBarrier != null ? exitBarrier.transform : null);
+                if (daycareWorker.TryGetComponent<NpcNonverbalResponse>(out var body)) body.SetPanicOrigin(exitDoor != null ? exitDoor.transform : null);
                 controller.SetReplyOverride(new List<WordDefinition>(), NpcReaction.Stunned);
                 return;
             }
@@ -80,14 +78,21 @@ namespace Learn2Talk.Communication
             { Advance(DaycareStage.RemoteFound); return true; }
             if (kind == StoryObjectKind.Television)
             {
-                vocabulary.Learn(powerWord);
-                if (player.TryGetComponent<WordVoicePlayer>(out var voice)) voice.PlayWord(powerWord);
-                Advance(DaycareStage.PowerLearned); return true;
+                Advance(DaycareStage.WatchingTelevision); return true;
             }
             if (kind == StoryObjectKind.Exit)
             { conversation.EndConversation(); Advance(DaycareStage.Escaped); return true; }
             return false;
         }
+        public bool CompleteTelevisionVideo()
+        {
+            if (Stage != DaycareStage.WatchingTelevision) return false;
+            vocabulary.Learn(powerWord);
+            if (player.TryGetComponent<WordVoicePlayer>(out var voice)) voice.PlayWord(powerWord);
+            Advance(DaycareStage.PowerLearned); return true;
+        }
+        public void CancelTelevisionVideo()
+        { if (Stage == DaycareStage.WatchingTelevision) Advance(DaycareStage.RemoteFound); }
         public bool CanUse(StoryObjectKind kind, Transform actor)
         {
             if (actor != player || Stage == DaycareStage.Escaped) return false;
@@ -95,7 +100,7 @@ namespace Learn2Talk.Communication
             {
                 case StoryObjectKind.Remote: return !HasRemote;
                 case StoryObjectKind.Television: return Stage == DaycareStage.RemoteFound;
-                case StoryObjectKind.Exit: return Stage == DaycareStage.PowerLearned && WorkerIsStunned;
+                case StoryObjectKind.Exit: return Stage == DaycareStage.PowerLearned && WorkerHasFainted && exitDoor != null && exitDoor.IsPassable;
                 default: return false;
             }
         }
@@ -104,7 +109,7 @@ namespace Learn2Talk.Communication
         private void ApplyStage()
         {
             PresentRemote();
-            if (ending != null) ending.gameObject.SetActive(Stage == DaycareStage.Escaped);
+            if (winScreen != null) { if (Stage == DaycareStage.Escaped) winScreen.Show(); else winScreen.Hide(); }
             if (Stage != DaycareStage.Escaped) { RestoreControls(); return; }
             if (endingControls.Count > 0) return;
             foreach (var behaviour in disableOnEnding)
@@ -148,11 +153,9 @@ namespace Learn2Talk.Communication
         }
         public void ResetStory()
         { Stage = DaycareStage.FindingWords; ApplyStage(); }
-        private bool ContainsPowerPhrase(IReadOnlyList<WordDefinition> words)
+        private bool ContainsPowerWord(IReadOnlyList<WordDefinition> words)
         {
-            // Random picks before or after the power phrase must not invalidate it.
-            for (int i = 0; i + 1 < words.Count; i++)
-                if (words[i] == powerWord && Is(words[i + 1], "you")) return true;
+            foreach (var word in words) if (word == powerWord) return true;
             return false;
         }
         private static bool Is(WordDefinition word, string text) => string.Equals(word.text, text, StringComparison.OrdinalIgnoreCase);

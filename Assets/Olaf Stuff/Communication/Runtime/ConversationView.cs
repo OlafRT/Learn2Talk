@@ -77,7 +77,7 @@ namespace Learn2Talk.Communication
             if (conversation == null || reply == null) return;
             var camera = worldInteraction != null ? worldInteraction.InteractionCamera : fallbackCamera;
             var speaker = conversation.Partner;
-            bool visible = conversation.State == ConversationState.Result && speaker != null && speaker.isActiveAndEnabled && camera != null;
+            bool visible = conversation.State == ConversationState.Result && speaker != null && speaker.isActiveAndEnabled && camera != null && string.IsNullOrEmpty(speaker.AmbientReply);
             if (visible)
             {
                 Vector3 point = camera.WorldToScreenPoint(speaker.transform.TransformPoint(npcReplyOffset));

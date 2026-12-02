@@ -17,7 +17,12 @@ namespace Learn2Talk.Prototype
 
         [Header("Jump")]
         [SerializeField, Min(0)] private float jumpForce = 7f;
-        [SerializeField] public bool canDoubleJump = true;
+        [SerializeField] public bool canDoubleJump = false;
+        [SerializeField, Min(.01f)] private float fartPoseSeconds = .3f;
+        [Header("Double jump sound")]
+        [SerializeField] private AudioSource doubleJumpAudio;
+        [SerializeField] private AudioClip doubleJumpSound;
+        [SerializeField, Range(0, 1)] private float doubleJumpVolume = .8f;
 
         [Header("Ground Detection")]
         [SerializeField] private Transform groundCheck;
@@ -25,13 +30,20 @@ namespace Learn2Talk.Prototype
         [SerializeField] private LayerMask groundLayers;
         [SerializeField] private float groundResetDelay = 0.15f;
 
-        private float lastJumpTime;
+        private float lastJumpTime = float.NegativeInfinity;
+        private float fartPoseUntil = float.NegativeInfinity;
 
         private Rigidbody body;
 
         private Vector2 movementInput;
         private bool isGrounded;
-        private int jumpsRemaining;
+        private bool airJumpUsed;
+        private readonly Collider[] groundHits = new Collider[32];
+        private Collider bodyCollider;
+        public bool IsGrounded => IsSupported();
+        public bool IsFartJumping => Time.time < fartPoseUntil;
+        public event System.Action FartJumped;
+        public void SetDoubleJumpUnlocked(bool unlocked) { canDoubleJump = unlocked; }
 
         public void Configure(Transform cameraTransform)
         {
@@ -41,17 +53,19 @@ namespace Learn2Talk.Prototype
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            bodyCollider = GetComponent<CapsuleCollider>();
 
             body.freezeRotation = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
 
-            ResetJumps();
+            airJumpUsed = false;
         }
 
         private void Update()
         {
             ReadInput();
         }
+        private void OnDisable() { movementInput = Vector2.zero; }
 
         private void FixedUpdate()
         {
@@ -79,47 +93,24 @@ namespace Learn2Talk.Prototype
             movementInput = Vector2.ClampMagnitude(movementInput, 1);
 
             if (keyboard.spaceKey.wasPressedThisFrame)
-                Jump();
+                TryJump();
         }
 
         private void CheckGrounded()
         {
-            if (groundCheck != null)
-            {
-                isGrounded = Physics.CheckSphere(
-                    groundCheck.position,
-                    groundCheckRadius,
-                    groundLayers,
-                    QueryTriggerInteraction.Ignore
-                );
-            }
-            else
-            {
-                isGrounded = Physics.Raycast(
-                    transform.position + Vector3.up * 0.1f,
-                    Vector3.down,
-                    0.3f,
-                    groundLayers,
-                    QueryTriggerInteraction.Ignore
-                );
-            }
-
-            if (isGrounded &&
-                body.linearVelocity.y <= 0.1f &&
-                Time.time - lastJumpTime > groundResetDelay)
-            {
-                ResetJumps();
-            }
+            isGrounded = IsSupported();
+            if (isGrounded) { airJumpUsed = false; fartPoseUntil = float.NegativeInfinity; }
         }
-
-        private void ResetJumps()
+        private bool IsSupported()
         {
-            if (!canDoubleJump) {
-                jumpsRemaining = 1; 
-            }
-            else {
-                jumpsRemaining = 2;
-            }
+            if (body == null) body = GetComponent<Rigidbody>();
+            if (body == null || body.linearVelocity.y > .1f || Time.time - lastJumpTime < groundResetDelay) return false;
+            Vector3 point = groundCheck != null ? groundCheck.position : bodyCollider != null ?
+                bodyCollider.bounds.center - Vector3.up * (bodyCollider.bounds.extents.y - .1f) : transform.position;
+            int count = Physics.OverlapSphereNonAlloc(point, groundCheckRadius, groundHits, groundLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (groundHits[i].attachedRigidbody != body && !groundHits[i].transform.IsChildOf(transform)) return true;
+            return false;
         }
 
         private void HandleMovement()
@@ -159,13 +150,15 @@ namespace Learn2Talk.Prototype
             }
         }
 
-        private void Jump()
+        public bool TryJump()
         {
-            if (jumpsRemaining <= 0)
-                return;
-
-            jumpsRemaining--;
+            if (!isActiveAndEnabled || Time.timeScale <= 0) return false;
+            CheckGrounded();
+            bool fartJump = !isGrounded;
+            if (fartJump && (!canDoubleJump || airJumpUsed)) return false;
+            if (fartJump) airJumpUsed = true;
             lastJumpTime = Time.time;
+            isGrounded = false;
 
             Vector3 velocity = body.linearVelocity;
             velocity.y = 0;
@@ -175,6 +168,13 @@ namespace Learn2Talk.Prototype
                 Vector3.up * jumpForce,
                 ForceMode.Impulse
             );
+            if (fartJump)
+            {
+                fartPoseUntil = Time.time + fartPoseSeconds;
+                if (doubleJumpAudio != null && doubleJumpSound != null) doubleJumpAudio.PlayOneShot(doubleJumpSound, doubleJumpVolume);
+                FartJumped?.Invoke();
+            }
+            return true;
         }
 
         private void OnDrawGizmosSelected()

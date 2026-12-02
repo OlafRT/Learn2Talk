@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Learn2Talk.Communication
 {
@@ -12,6 +13,7 @@ namespace Learn2Talk.Communication
         [SerializeField] private Sprite neutral, happy, angry, scared;
         [SerializeField, Min(0)] private float expressionSeconds = 4;
         [SerializeField] private bool keepUpright = true;
+        [SerializeField] private Text ambientReplyLabel;
         private ConversationPartner partner;
         private NpcNonverbalResponse body;
         private NpcExpression reactionExpression;
@@ -26,6 +28,7 @@ namespace Learn2Talk.Communication
         {
             artwork = renderer; viewingCamera = camera; neutral = neutralImage; happy = happyImage; angry = angryImage; scared = scaredImage;
             if (artwork != null) artwork.sprite = neutral;
+            if (ambientReplyLabel != null) ambientReplyLabel.enabled = false;
         }
         private void Awake()
         {
@@ -41,6 +44,7 @@ namespace Learn2Talk.Communication
         private void OnDisable()
         {
             if (partner != null) partner.Reacted -= ObserveReaction;
+            if (ambientReplyLabel != null) ambientReplyLabel.enabled = false;
             expressionRemaining = 0; reactionExpression = CurrentExpression = NpcExpression.Neutral;
             if (artwork != null) artwork.sprite = neutral;
             if (artwork != null && capturedPose) { artwork.transform.localPosition = restingLocalPosition; artwork.transform.localRotation = restingLocalRotation; }
@@ -58,6 +62,7 @@ namespace Learn2Talk.Communication
         }
         private void LateUpdate()
         {
+            UpdateAmbientReply();
             if (artwork == null) return;
             expressionRemaining = Mathf.Max(0, expressionRemaining - Time.deltaTime);
             var expression = expressionRemaining > 0 ? reactionExpression : NpcExpression.Neutral;
@@ -87,6 +92,26 @@ namespace Learn2Talk.Communication
                 artwork.transform.rotation = Quaternion.Slerp(artwork.transform.rotation, flat, progress);
                 artwork.transform.position = feet + Vector3.up * (.03f * progress);
             }
+        }
+        private void UpdateAmbientReply()
+        {
+            if (ambientReplyLabel == null || partner == null) return;
+            if (viewingCamera == null) viewingCamera = Camera.main;
+            ambientReplyLabel.text = partner.AmbientReply;
+            bool visible = !string.IsNullOrEmpty(partner.AmbientReply) && viewingCamera != null;
+            if (visible)
+            {
+                Vector3 point = viewingCamera.WorldToScreenPoint(partner.OrbPosition + Vector3.up * .3f);
+                visible = point.z > 0 && point.x >= 0 && point.x <= Screen.width && point.y >= 0 && point.y <= Screen.height;
+                if (visible)
+                {
+                    var canvas = ambientReplyLabel.canvas;
+                    RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)ambientReplyLabel.transform.parent, point,
+                        canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, out var local);
+                    ambientReplyLabel.rectTransform.localPosition = new Vector3(local.x, local.y, 0);
+                }
+            }
+            ambientReplyLabel.enabled = visible;
         }
         private void CapturePose()
         {

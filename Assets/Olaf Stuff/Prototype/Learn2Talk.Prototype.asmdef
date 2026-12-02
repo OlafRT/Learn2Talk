@@ -1,6 +1,6 @@
 {
     "name": "Learn2Talk.Prototype",
     "rootNamespace": "Learn2Talk.Prototype",
-    "references": ["Unity.InputSystem"],
+    "references": ["Unity.InputSystem", "Learn2Talk.Communication"],
     "autoReferenced": true
 }

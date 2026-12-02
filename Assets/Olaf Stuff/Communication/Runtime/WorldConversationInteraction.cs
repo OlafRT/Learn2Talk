@@ -16,7 +16,7 @@ namespace Learn2Talk.Communication
         private ConversationPartner nearestPartner, activePartner;
         private float nextScan;
         public Camera InteractionCamera => interactionCamera;
-        public ConversationPartner OrbPartner => conversation == null ? null : conversation.State == ConversationState.Idle ?
+        public ConversationPartner OrbPartner => conversation == null ? null : (conversation.State == ConversationState.Idle || conversation.State == ConversationState.Result) ?
             nearestPartner != null && nearestPartner.CanTalk ? nearestPartner : null :
             conversation.State == ConversationState.PlayerTurn && activePartner != null && activePartner.CanTalk ? activePartner : null;
         public void Configure(ConversationController controller, Camera camera, Transform origin = null)
@@ -91,7 +91,7 @@ namespace Learn2Talk.Communication
         {
             if (conversation == null || partner == null || !partner.CanTalk || partner.Controller != conversation) return false;
             if (conversation.State == ConversationState.PlayerTurn) return activePartner == partner;
-            if (conversation.IsConversationActive) return false;
+            if (conversation.State != ConversationState.Idle && conversation.State != ConversationState.Result) return false;
             FindNearbyPartner();
             if (nearestPartner != partner) return false;
             activePartner = partner; conversation.SetSpeaker(playerOrigin != null ? playerOrigin : interactionCamera != null ? interactionCamera.transform : transform); partner.Talk();
@@ -103,7 +103,7 @@ namespace Learn2Talk.Communication
             if (conversation == null || conversation.State == ConversationState.PlayerTurn) return false;
             if (!TryWorldHit(ray, 100, out var hit)) return false;
             if (hit.collider.TryGetComponent<StoryInteractable>(out var item)) return TryUseStoryObject(item);
-            if (conversation.IsConversationActive) return false;
+            if (conversation.State != ConversationState.Idle && conversation.State != ConversationState.Result) return false;
             var partner = hit.collider.GetComponentInParent<ConversationPartner>();
             if (partner == null || partner.Controller != conversation || !partner.CanTalk) return false;
             if ((hit.point - Origin).sqrMagnitude > interactionDistance * interactionDistance) return false;

@@ -18,7 +18,7 @@ am, are, bite, build, burp, chase, confuse, crawl, cry, cuddle, dance, drink, dr
 
 ancient, angry, awful, black, blue, brave, brown, clean, crunchy, deadly, delicious, dirty, disgusting, dry, fluffy, friendly, funny, fuzzy, gigantic, gooey, green, grumpy, happy, huge, hungry, itchy, kind, loud, naked, nasty, naughty, orange, pink, pretty, purple, quiet, red, round, sad, scary, silent, silly, sleepy, slimy, smelly, soft, soggy, spotty, squishy, sticky, stinky, ticklish, tiny, wet, white, wobbly, wonky, yellow, yucky, yummy.
 
-## Adverb (26) - unlock level 5
+## Adverb (26) - unlock level 8
 
 again, almost, angrily, backwards, badly, bravely, downstairs, everywhere, gently, happily, loudly, not, quickly, quietly, really, roughly, sadly, secretly, silently, slowly, stupidly, together, upstairs, very, where, wiggly.
 
@@ -26,7 +26,7 @@ again, almost, angrily, backwards, badly, bravely, downstairs, everywhere, gentl
 
 everybody, he, I, it, me, mine, nobody, one, ours, she, someone, they, us, we, what, who, you, yours.
 
-## Determiner (17) - unlock level 5
+## Determiner (17) - unlock level 7
 
 a, an, another, every, her, his, many, my, no, our, some, that, the, these, this, those, your.
 
@@ -34,7 +34,7 @@ a, an, another, every, her, his, many, my, no, our, some, that, the, these, this
 
 above, after, around, before, behind, beside, between, during, in, inside, near, on, outside, over, through, under, with, without.
 
-## Conjunction (8) - unlock level 7
+## Conjunction (8) - unlock level 9
 
 although, and, because, but, if, or, so, when.
 

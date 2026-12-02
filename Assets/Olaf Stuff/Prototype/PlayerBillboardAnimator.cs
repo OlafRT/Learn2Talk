@@ -8,6 +8,8 @@ namespace Learn2Talk.Prototype
         [SerializeField] private SpriteRenderer artwork;
         [SerializeField] private Camera viewingCamera;
         [SerializeField] private Sprite idle, walkLeft, walkRight;
+        [SerializeField] private Sprite jump, fart;
+        [SerializeField] private SimpleThirdPersonController movement;
         [SerializeField, Min(.01f)] private float frameSeconds = .16f;
         [SerializeField, Min(0)] private float movementThreshold = .05f;
         [SerializeField] private bool keepUpright = true;
@@ -21,7 +23,7 @@ namespace Learn2Talk.Prototype
             artwork = renderer; viewingCamera = camera; idle = idleImage; walkLeft = leftImage; walkRight = rightImage;
             if (artwork != null) artwork.sprite = idle;
         }
-        private void OnEnable() { previousPosition = transform.position; walkTime = 0; IsWalking = false; }
+        private void OnEnable() { if (movement == null) movement = GetComponent<SimpleThirdPersonController>(); previousPosition = transform.position; walkTime = 0; IsWalking = false; }
         private void OnDisable() { IsWalking = false; if (artwork != null) artwork.sprite = idle; }
         private void LateUpdate()
         {
@@ -30,7 +32,12 @@ namespace Learn2Talk.Prototype
             IsWalking = Time.deltaTime > 0 && displacement.sqrMagnitude > threshold * threshold;
             if (artwork == null) return;
             Sprite image;
-            if (IsWalking)
+            if (movement != null && !movement.IsGrounded)
+            {
+                IsWalking = false; walkTime = 0;
+                image = movement.IsFartJumping && fart != null ? fart : jump;
+            }
+            else if (IsWalking)
             {
                 walkTime += Time.deltaTime;
                 image = Mathf.FloorToInt(walkTime / Mathf.Max(.01f, frameSeconds)) % 2 == 0 ? walkLeft : walkRight;

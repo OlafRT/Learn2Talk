@@ -15,8 +15,8 @@ MonoBehaviour:
   turnSeconds: 10
   startingWordSlots: 1
   maximumWordSlots: 9
-  experiencePerNewSlot: 30
+  experiencePerNewSlot: 15
   structureWeight: 0.8
   baseExperience: 0
   scoreExperience: 10
-  resultSeconds: 5
+  resultSeconds: 4

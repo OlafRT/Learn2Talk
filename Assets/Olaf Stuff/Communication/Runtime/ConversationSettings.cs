@@ -8,11 +8,11 @@ namespace Learn2Talk.Communication
         [Min(1)] public float turnSeconds = 10;
         [Range(1, 12)] public int startingWordSlots = 1;
         [Range(1, 12)] public int maximumWordSlots = 9;
-        [Min(1)] public int experiencePerNewSlot = 30;
+        [Min(1)] public int experiencePerNewSlot = 15;
         [Range(0.51f, 1)] public float structureWeight = 0.8f;
         [Min(0)] public int baseExperience = 0;
         [Min(0)] public int scoreExperience = 10;
-        [Min(0.5f)] public float resultSeconds = 5;
+        [Min(0.5f)] public float resultSeconds = 4;
         public static int UnlockLevel(WordCategory category)
         {
             switch(category)
@@ -21,9 +21,26 @@ namespace Learn2Talk.Communication
                 case WordCategory.Verb: return 2;
                 case WordCategory.Adjective: return 3;
                 case WordCategory.Preposition: return 4;
-                case WordCategory.Pronoun: case WordCategory.Determiner: case WordCategory.Adverb: return 5;
+                case WordCategory.Pronoun: return 5;
                 case WordCategory.Interjection: return 6;
-                default: return 7;
+                case WordCategory.Determiner: return 7;
+                case WordCategory.Adverb: return 8;
+                default: return 9;
+            }
+        }
+        public static string StarterWord(WordCategory category)
+        {
+            switch (category)
+            {
+                case WordCategory.Noun: return "dog";
+                case WordCategory.Verb: return "play";
+                case WordCategory.Adjective: return "happy";
+                case WordCategory.Preposition: return "under";
+                case WordCategory.Pronoun: return "you";
+                case WordCategory.Interjection: return "hey";
+                case WordCategory.Determiner: return "the";
+                case WordCategory.Adverb: return "slowly";
+                default: return "and";
             }
         }
     }

@@ -18,6 +18,11 @@ namespace Learn2Talk.Communication
         private bool busy;
         public bool CanTalk => isActiveAndEnabled && !RefusesConversation && !busy;
         public event Action<NpcReaction> Reacted;
+        private string ambientReply;
+        private float ambientReplyUntil;
+        public string AmbientReply => Time.time < ambientReplyUntil ? ambientReply : "";
+        public void SayAmbient(string text, float seconds) { ambientReply = text; ambientReplyUntil = Time.time + seconds; }
+        public void ReactTo(NpcReaction reaction) { Reacted?.Invoke(reaction); onReaction.Invoke(reaction); }
         public void SetBusy(bool value) { busy = value; }
         public void RefuseConversation() { RefusesConversation = true; }
         [ContextMenu("Allow Conversation Again")]
@@ -28,13 +33,13 @@ namespace Learn2Talk.Communication
             conversation = controller; personality = npc; previousState = ConversationState.Idle;
             if (isActiveAndEnabled && conversation != null) conversation.Changed += Observe;
         }
-        public void Talk() { if (CanTalk && conversation != null && !conversation.IsConversationActive) conversation.BeginConversation(personality, this); }
+        public void Talk() { if (CanTalk && conversation != null && (conversation.State == ConversationState.Idle || conversation.State == ConversationState.Result)) conversation.BeginConversation(personality, this); }
         private void OnEnable() { if (conversation != null) conversation.Changed += Observe; }
-        private void OnDisable() { if (conversation != null) conversation.Changed -= Observe; }
+        private void OnDisable() { if (conversation != null) conversation.Changed -= Observe; ambientReplyUntil = 0; }
         private void Observe()
         {
             if (conversation.Partner == this && conversation.State == ConversationState.NpcTurn && previousState != ConversationState.NpcTurn)
-            { Reacted?.Invoke(conversation.Reaction); onReaction.Invoke(conversation.Reaction); }
+            { ReactTo(conversation.Reaction); }
             previousState = conversation.State;
         }
     }

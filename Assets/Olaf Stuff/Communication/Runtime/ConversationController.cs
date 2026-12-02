@@ -48,6 +48,7 @@ namespace Learn2Talk.Communication
         {
             if (npc == null || State == ConversationState.PlayerTurn || State == ConversationState.NpcTurn) return;
             if (partner != null && !partner.CanTalk) return;
+            if (State == ConversationState.Result) EndConversation();
             Partner = partner; replyOverride = null;
             vocabulary.Initialize(); Npc = npc; sentence.Clear(); Result = null; Reply = ""; LearnedWords = "";
             TurnWordSlots = vocabulary.WordSlots;
@@ -72,6 +73,8 @@ namespace Learn2Talk.Communication
             if (State != ConversationState.PlayerTurn) return;
             Result = SentenceScorer.Evaluate(sentence, Npc.preferences, settings.structureWeight, vocabulary.Level);
             Reaction = Npc.React(Result, sentence.Count > 0);
+            if (Partner != null && Partner.TryGetComponent<NpcIntroduction>(out var introduction) && introduction.IsPending)
+                Reaction = NpcReaction.Friendly;
             if (story != null) story.ProcessSentence(this);
             State = ConversationState.NpcTurn; replyRemaining = npcReplyDelay; TimeRemaining = 0;
             AwardedExperience = sentence.Count == 0 ? 0 : settings.baseExperience + Mathf.RoundToInt(Result.total / 100 * settings.scoreExperience);
@@ -98,6 +101,15 @@ namespace Learn2Talk.Communication
         }
         private void CompleteReply()
         {
+            if (Partner != null && Partner.TryGetComponent<NpcIntroduction>(out var introduction) &&
+                introduction.TryDeliver(vocabulary, out string text, out var taughtWord, out bool newlyLearned))
+            {
+                Reply = text; previousReply = text; LearnedWords = newlyLearned ? taughtWord.text : "";
+                resultRemaining = Mathf.Max(.5f, settings.resultSeconds);
+                if (Partner.TryGetComponent<WordVoicePlayer>(out var introductionVoice))
+                    resultRemaining = Mathf.Max(resultRemaining, introductionVoice.PlayWords(new[] { taughtWord }));
+                State = ConversationState.Result; Changed?.Invoke(); return;
+            }
             var words = replyOverride ?? Npc.GenerateReply(vocabulary.Database, Reaction);
             for (int attempt = 0; replyOverride == null && attempt < 8 && Format(words) == previousReply; attempt++)
                 words = Npc.GenerateReply(vocabulary.Database, Reaction);

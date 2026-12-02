@@ -20,7 +20,7 @@ The old demo scene, one-off scene/UI generator and optional automated test suite
 
 ## Play and interaction
 
-WASD/arrows move relative to the camera. Hold right mouse to orbit. Approach TestNPC and hold its overhead orb, drag to a wheel category, and release. The wheel opens at the initial cursor position, closes after each pick, and the NPC orb returns for the next word. A tap without dragging, an empty category, or a centre/outside release consumes no word. Escape cancels.
+WASD/arrows move relative to the camera using the physics controller. Space jumps; a second Space press in the air performs a fart jump after learning Fart. Hold right-click and move the mouse to orbit; the cursor stays visible and unlocked. Orbit pauses over clickable UI. Click and hold an NPC's overhead orb, drag to a wheel category, and release. During the player's turn the camera pauses and the cursor remains free. The wheel opens at the initial cursor position, closes after each pick, and the NPC orb returns for the next word. A tap without dragging, an empty category, or a centre/outside release consumes no word. Escape cancels an active conversation.
 
 The first hold starts a shared 10-second timer. It continues between picks. Chosen words appear above bottom word orbs, using one shared font size and single-line cells. Long words receive more space; an overcrowded row shrinks uniformly. All slots filled or time expired submits the sentence.
 
@@ -28,7 +28,7 @@ Player movement/look is paused only during PlayerTurn. NPC replies/results allow
 
 ## Progression and words
 
-The purple bottom XP bar shows level progress. Defaults: one starting slot, 30 XP per level, one new slot per level, maximum nine slots. New slots apply to the next sentence. Default reward is round(score / 100 * 10). Settings live in `Data/ConversationSettings.asset`.
+The purple bottom XP bar shows level progress. Defaults: one starting slot, 15 XP per level, one new slot per level, maximum nine slots. New slots apply to the next sentence. Default reward is round(score / 100 * 10). Settings live in `Data/ConversationSettings.asset`.
 
 The database contains 346 word/category entries, including all 66 category entries from the supplied spreadsheet image. New games start with five nouns: dog, mom, dad, car and moon. The complete categorized catalogue is in WordList.md. Vocabulary, XP and story state only live in memory during the current run. Previous PlayerPrefs saves are ignored, and no new progress is written. Each new run starts at level one with zero XP, one word orb and the five starting nouns. PlayerVocabulary.ResetProgress() and its Play Mode context menu remain available for resetting progress within the current run.
 
@@ -94,11 +94,13 @@ Play Mode verification observed both walking sprites during 2.82 units of physic
 | 2 | Verb |
 | 3 | Adjective |
 | 4 | Preposition |
-| 5 | Pronoun, Determiner, Adverb (including where and not) |
+| 5 | Pronoun |
 | 6 | Interjection |
-| 7 | Conjunction |
+| 7 | Determiner |
+| 8 | Adverb (including where and not) |
+| 9 | Conjunction |
 
-Unlocks are cumulative; later levels continue adding word slots up to nine. The wheel greys out locked categories and categories with no known words. Learning is independent of category access. Simple early utterances such as one noun, car move, big red ball and car under table receive developmental structure credit, so XP progression does not require grammar the player cannot yet use. Later levels use the existing sentence parser.
+Unlocks are cumulative; later levels continue adding word slots up to nine. The wheel greys out locked categories. Each unlocked category is guaranteed a usable word: if the player knows none in that category, one basic starter is learned automatically. Learning additional words is independent of category access. Simple early utterances such as one noun, car move, big red ball and car under table receive developmental structure credit, so XP progression does not require grammar the player cannot yet use. Later levels use the existing sentence parser.
 
 ## Recorded words
 
@@ -111,9 +113,9 @@ DaycareStory on Communication System owns the sequence and scene references. Eac
 1. Talk to Mia and Max to learn their limited vocabularies. Mentioning remote to Mia now suffices for a clue; where and level five are not required. The clue is optional if the player finds the remote independently.
 2. Mia answers with a randomly chosen clue: remote hide/sleep under table. The clue uses her own known word assets.
 3. Click the TV Remote sprite while nearby, with or without a clue. It attaches to Remote Hand Anchor under Player Artwork and follows the billboard while walking. Its colliders are disabled while carried. It remains carried during the current run; a new run or progress reset restores its original world pose.
-4. Approach the Television while carrying the remote. A TV Interaction Orb appears above it, matching the NPC orb artwork. Click it once to turn the TV on without opening dialogue. The TV lights up and teaches the story-only interjection Fuck, with **Word of Power learned: FUCK (Interjection)**. The orb hides after use. Ordinary NPC replies never leak this word.
-5. At level six, interjections are usable. Say Fuck immediately followed by you anywhere in a sentence to the Daycare Worker by the door. Extra words before or after the phrase are allowed, including a full row of word orbs. The worker panics and runs roughly three metres away from the door, then collapses flat. The door opens immediately and stays open through the run, collapse and ten-second unconscious period.
-6. Walk through the exit while the worker is panicking or unconscious: Freedom! Movement, camera orbit and world interaction stop at the ending; resetting progress restores them. If the window expires, the worker recovers and the phrase can be tried again.
+4. Approach the Television while carrying the remote. A TV Interaction Orb appears above it, matching the NPC orb artwork. Click it once to turn the TV on without opening dialogue. The TV plays its assigned video and, two seconds before the end, teaches the story-only interjection Fuck, with **Word of Power learned: FUCK (Interjection)**. The orb hides after use. Ordinary NPC replies never leak this word.
+5. At level six, interjections are usable. Say the learned power word Fuck anywhere in a sentence to the Daycare Worker by the door. Fuck you and sentences with extra random words still work. The worker panics and runs roughly three metres away from the door, then collapses flat. The modeled door swings open after the collapse and stays open during the unconscious period.
+6. Walk through the open doorway while the worker is unconscious to reach the win screen. Movement, camera orbit and world interaction stop at the ending; resetting progress restores them. If the window expires, the worker recovers and the phrase can be tried again.
 
 StoryInteractable handles nearby object clicks and the physical exit trigger. StoryInteractionOrb projects the TV interaction onto the existing NPC interaction canvas, respects distance and visibility, and accepts a click rather than a hold. World objects can be used during NPC speech/results; using one closes the previous conversation. TV and exit text labels have been removed. Keep the player root, clue giver, worker and word references connected when replacing the placeholder scene objects. The new toddler/adult currently reuse the available NPC artwork with different tints. This remains a test scene, with no finished daycare environment or adult artwork.
 
@@ -162,3 +164,82 @@ Progress persistence has been removed from PlayerVocabulary and DaycareStory. In
 Unity had both scene reload and domain reload disabled for Play Mode. Scene reload is now enabled so all instance/world state resets between Play sessions; domain reload remains disabled for fast startup. The standalone game starts fresh on each launch without Editor dependencies. Old PlayerPrefs data is neither read nor overwritten.
 
 Verified two consecutive Play sessions in DaycareWithNPC. The first started with zero XP, level one, one orb and five nouns, then reached 120 XP, learned additional words, collected the remote and learned the TV power word. No save values were written. The second started with zero XP, level one, one orb, five nouns, FindingWords, the remote in the world with its collider enabled, no power word and an idle conversation. Unity compilation passed. No standalone build was run.
+
+## Physics jumping and Fart unlock (current player controller)
+
+The group member's Rigidbody-based SimpleThirdPersonController remains responsible for force-driven movement, its existing movement tuning, Space input and jump impulse. Ground support is exposed for animation and ignores the player's own colliders. There is one normal ground jump and, once unlocked, one extra jump per airborne period. A third jump is rejected. Falling off a ledge cannot be used as an ordinary free air jump before the ability is learned.
+
+FartJumpUnlock on Player listens to PlayerVocabulary changes. Knowing either the noun or verb Fart unlocks the extra jump immediately, including when its word category is still locked or when the player is already airborne. A vocabulary reset and each fresh run lock it again. The bridge lives in the Prototype assembly, which now references the Communication runtime; the movement controller itself still has no vocabulary dependency.
+
+PlayerBillboardAnimator uses PlayerJump whenever airborne, including falling without jumping or falling while movement controls are paused. A successful extra jump displays PlayerFart for 0.3 seconds, then returns to PlayerJump until landing. Landing restores idle/walk frames. The supplied sprites retain their existing sprite names and are imported at 512 pixels per unit with bottom-centre pivots, matching the original player frames.
+
+Player's Simple Third Person Controller has Double Jump Audio, Double Jump Sound, Double Jump Volume and Fart Pose Seconds settings. Assets/Sounds/Fart.ogg is connected to Double Jump Sound. A dedicated Double Jump Audio child AudioSource plays the effect once for an accepted extra jump; normal jumps and rejected attempts do not play it. Speech continues to use its separate source.
+
+The old CharacterController and CharacterRigidbodyPush components are disabled, the actual CapsuleCollider and Rigidbody remain enabled, and the old capsule MeshRenderer is hidden behind the player artwork. Rigidbody contact now handles physical toy collisions. The exit trigger accepts the physics body's root and ignores the ground-check trigger, so the existing ending still works with the new controller.
+
+Play Mode checks passed for actual Space-key input, normal jumps before learning Fart, locked extra-jump rejection, both word-category unlock paths, unlocking while falling, the fart pose and supplied OGG playback, third-jump rejection, return to jump during flight, landing/idle restoration, airborne animation while controls are disabled, progress-reset relocking, fresh-run relocking and physical exit activation. The fart pose was visually inspected. Temporary audio validation clips were not saved. Unity compiled without errors; the controller's existing unused turnSpeed warning remains. No standalone build was run.
+
+## Bo, faster conversations, ball play and TV reveal
+
+Bo NPC is the third toddler in DaycareWithNPC, using the existing Bo personality and its 24-word pool. Bo currently shares the available child artwork with a purple tint. The worker, Mia, Max and Bo each have NpcBallReturn connected to the scene ball and player.
+
+Leveling now requires 15 XP per level instead of 30; the existing score-dependent reward is unchanged. Two good early noun submissions reach level two. Ordinary new-word notifications last 2.8 seconds instead of 1.8; story-only word notifications last at least 4.5 seconds.
+
+NPC reply display defaults to four seconds instead of five. Result display no longer locks conversation interaction: the nearby orb returns during Result, and beginning another turn dismisses the previous text and stops its voice playback. Movement and world-object interactions remain available. PlayerTurn and the active NPC speaking delay still follow their existing rules.
+
+NpcBallReturn detects an incoming ball at the NPC capsule and punts it toward the player's current position at five metres per second, with a small upward lift and rolling spin. A one-second cooldown prevents rapid repeated kicks. Distant or departing balls are ignored. Incapacitated/fainted NPCs cannot return a ball.
+
+The TV model now has a Video Screen child and TelevisionPresentation. To add a video, import the file and assign it to **TV > Television Presentation > Video Clip**. The VideoPlayer prepares and plays it once through a 1024-by-768 RenderTexture onto the unlit screen surface, with video audio on a separate spatial source. Assets/Video/TVVideo.mp4 is assigned. It plays once and turns the TV screen and video audio off at the end. The screen transform can be adjusted when replacing the TV model.
+
+Two seconds before the video ends, the TV grants the power word, plays Assets/Sounds/LearnWordofPower.mp3 and starts a 4.5-second PowerWordOverlay. The rest of the screen darkens while the TV frame stays visible; 28 moving light trails travel from the TV toward the player. The mask tracks the projected TV frame as the camera moves, and the word-learning popup renders above it. The effect consumes no pointer input and does not disable movement. Looking away from the TV suppresses the mask. Story reset or disabling the TV stops playback, discovery audio and the reveal. Runtime render textures and material instances are released when the TV is destroyed.
+
+Play Mode checks verified the three toddlers, an available orb and a successful new turn during Result, movement during results, faster leveling, automatic incoming-ball return with lift and cooldown, 2.8-second notification timing, the TV screen and supplied discovery audio, non-blocking reveal startup, timed reveal completion and reset cleanup. The focused TV mask and light trails were visually inspected in the current room. VideoClip assignment and the RenderTexture/VideoPlayer wiring are ready; actual video decoding was not exercised because no video was supplied. Unity compiled without errors and no new related Console errors appeared. No standalone build was run.
+
+## TVVideo playback and reveal timing
+
+Assets/Video/TVVideo.mp4 is assigned to TelevisionPresentation in DaycareWithNPC. It plays once after remote activation. The story enters WatchingTelevision while playback is pending/in progress, so the TV cannot be repeatedly activated and the power word cannot be used prematurely. A preparation/decoder error returns the story to RemoteFound so the player can retry.
+
+Reveal Before End Seconds defaults to two. The word unlock, popup, darkened-TV focus, trails and LearnWordofPower.mp3 all trigger together when playback reaches that point. The last two seconds of video continue playing, then the TV screen and video audio turn off while the discovery effect and its sound finish independently. The natural end callback provides a fallback and cannot award or replay the reveal twice. Resetting progress cancels playback and the effect.
+
+The actual MP4 was decoded and visually inspected on the TV in Play Mode. Validation observed no early word or reveal during initial playback. The reveal fired at video time 17 seconds, approximately two seconds before the end, while the video was still playing. The word was awarded exactly once, the reveal and supplied sound started, and playback finished without looping. Compilation passed and no standalone build was run. This replaces the earlier notes about the video slot awaiting a file.
+
+## Hinged door, win menu and TV fill
+
+DaycareStory now uses HingedExitDoor on the supplied DaycareWalls/Door model. Its existing hinge pivot remains fixed. Local Y starts at zero and rotates to 120 at 180 degrees per second, beginning only once the worker reaches Fainted. The mesh remains visible and its collider stays enabled on a kinematic Rigidbody throughout the swing. DoorLatch remains fixed as authored. The old primitive Exit Door blocker was removed. If the unconscious window expires before escape, the door closes again.
+
+The learned power word Fuck is sufficient when addressed to the daycare worker; the older Fuck you phrase and extra surrounding words continue to work. Doorway escape requires the worker to be fainted and the door fully open. The doorway trigger also checks OnTriggerStay so entering while the swing finishes still wins.
+
+Win Screen Canvas replaces the old Freedom Message. It displays **You win! You successfully escaped the daycare using your words!**, with Play Again and Quit buttons. Gameplay and audio pause while it is open, and the cursor is released. Play Again restores time/audio and reloads the scene for a fresh run. Quit exits the application in a player build and stops Play Mode in the Editor. Lifecycle cleanup restores pause and cursor settings.
+
+TV video uses FitOutside (crop-to-fill), removing letterbox/pillarbox borders while preserving the source aspect ratio. At video completion, the VideoPlayer stops and the screen switches off; video audio is stopped/muted. The word-of-power reveal and discovery sound remain independent and continue to finish normally. Requested activation is tracked separately from screen power so the story cannot automatically restart the finished video.
+
+Play Mode verification observed the single power word triggering panic, a delayed hinge swing to local Y120, a fixed pivot and enabled door mesh/collider. A moving physics player crossed the actual doorway trigger and opened the win menu. The menu was visually inspected; invoking Play Again restored the initial five words, zero XP, closed door and normal time/audio. The Quit button stopped Editor Play Mode. The filled TV video was visually inspected, and playback completion switched off its screen and video audio while discovery audio continued. Compilation passed. Standalone application quitting was not exercised in a player build.
+
+## Usable category unlocks
+
+The reported level-four wheel issue came from combining level access with a requirement to know at least one word in that category. Leveling alone therefore left empty adjective and preposition pools greyed out.
+
+Each level now unlocks exactly one category: noun at one, verb at two, adjective at three, preposition at four, pronoun at five, interjection at six, determiner at seven, adverb at eight and conjunction at nine. Interjections remain at level six so the TV power word does not require more grinding.
+
+PlayerVocabulary ensures at least one known word per unlocked category. Preferred starters are dog, play, happy, under, you, hey, the, slowly and and respectively. A starter is only granted if that category has no known words; words heard before the level unlock count instead. New starters use the normal learning notifications. Five-noun starting vocabulary is unchanged. Story-only words are never auto-granted, and Fart remains a discovery rather than a level reward.
+
+Transient in-memory Play Mode checks passed for all nine levels, exactly one usable category per level, eight starter notifications, level-four adjective/preposition selection, prelearned words staying locked until their level, avoiding redundant starters, no automatic power/Fart word unlocks, and unchanged scene vocabulary. Compilation passed. No test assets or persistent progress were created.
+## Bo's introduction and camera collision
+
+Bo's first completed reply is exactly **With fart jump twice** NpcIntroduction teaches the verb Fart through the existing learning flow, unlocking the player's double jump regardless of category level. The lesson is delivered once per run; cancelling before the reply leaves it pending. Subsequent conversations use Bo's normal vocabulary and reactions. There is no additional keyboard instruction in his dialogue.
+
+The existing camera uses right-click mouse orbit, with a pitch range of -30 to 70 degrees. A sphere cast protects the camera and its near-plane corners from scenery; collision is resolved both before and after smooth following. The player's body, NPC CharacterControllers and dynamic toys do not shorten the camera distance. Walls, furniture and the kinematic door do. The Input System UI module uses the actual free cursor position for orb clicks and the hold-and-drag wheel. No Cinemachine package was added for this iteration.
+
+Play Mode checks verified the short first reply, learning Fart, double-jump unlocking, cancellation retry and a later normal reply. Synthetic mouse movement changed yaw without the right button held. Controlled wall checks verified pull-in, recovery and protection during smooth follow, including near-plane corners. Direct pointer-event checks verified opening the wheel, selecting a word, hiding the wheel and restoring the camera. End-to-end synthetic mouse clicks were limited by Editor focus changes. Compilation passed; no standalone build was run. No temporary test objects or scripts were retained.
+
+## Free custom cursor
+
+GameCursor on Communication System applies Assets/Images/Cursor.png as the visible, unlocked game cursor throughout exploration, dialogue and the win menu. The image is imported as a readable, uncompressed 64-pixel cursor; its hotspot is the raised fingertip at (26, 5). Disabling the component restores the default cursor. The camera no longer locks, hides, warps or restores the pointer. Mouse orbit requires holding right-click, pauses while hovering clickable UI and stops outside the Game view or when unfocused. Existing camera collision is unchanged.
+
+Play Mode validation raycast an off-centre NPC orb at its actual screen position, opened the wheel, dragged to select one word and restored the camera. The cursor stayed visible and unlocked before, during and after the gesture, and through showing/hiding the win menu. The texture and scene references were verified, compilation passed and the current Console had no errors. Native cursor appearance was not captured by the Game-view renderer.
+
+## Nearby fart-jump reactions
+
+SimpleThirdPersonController emits FartJumped only after a successful unlocked air jump. FartNearbyReaction on Player finds NPC colliders within a 3-metre sphere and invokes their existing Mean reaction: angry artwork and a brief turn away. Each affected NPC says exactly Ew for 2.5 seconds using its own overhead ambient label on NPC Interaction Canvas. Multiple NPCs can react at once. The response has a 2-second cooldown and does not start a conversation, award XP or teach words. A normal conversation reply is visually suppressed while that speaker's ambient response is visible. Incapacitated and fleeing NPCs retain their existing behaviour.
+
+Play Mode verification exercised a real ground jump, rejected locked air jump, successful unlocked air jump and rejected third jump. Three nearby NPCs each showed Ew, Angry and TurnedAway; a distant NPC remained neutral and silent. Responses expired normally. A second fart left a fleeing Bo and a panicking worker unchanged while another nearby NPC reacted; the conversation stayed Idle. Compilation and current Console error checks passed. Test positions and unlock overrides were discarded on leaving Play Mode. No standalone build was run.

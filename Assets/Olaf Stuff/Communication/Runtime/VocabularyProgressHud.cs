@@ -12,10 +12,11 @@ namespace Learn2Talk.Communication
         [SerializeField] private Text experienceLabel;
         [SerializeField] private Text notification;
         [SerializeField] private CanvasGroup notificationGroup;
-        [SerializeField, Min(.5f)] private float notificationSeconds = 1.8f;
+        [SerializeField, Min(.5f)] private float notificationSeconds = 2.8f;
         private readonly Queue<WordDefinition> learned = new Queue<WordDefinition>();
         private readonly HashSet<string> queuedWordIds = new HashSet<string>();
         private float notificationRemaining;
+        private float currentNotificationSeconds;
         private float targetProgress, levelFlash;
         private int displayedLevel;
         public void Configure(PlayerVocabulary player, Slider bar, Image fill, Text label, Text popup, CanvasGroup popupGroup)
@@ -54,12 +55,13 @@ namespace Learn2Talk.Communication
             {
                 var word = learned.Dequeue(); queuedWordIds.Remove(word.id);
                 notification.text = !string.IsNullOrEmpty(word.discoveryMessage) ? word.discoveryMessage : "New word learned: " + char.ToUpperInvariant(word.text[0]) + word.text.Substring(1) + " (" + word.category + ")";
-                notificationRemaining = notificationSeconds;
+                currentNotificationSeconds = word.storyOnly ? Mathf.Max(4.5f, notificationSeconds) : notificationSeconds;
+                notificationRemaining = currentNotificationSeconds;
             }
             if (notificationRemaining > 0)
             {
                 notificationRemaining = Mathf.Max(0, notificationRemaining - Time.unscaledDeltaTime);
-                float elapsed = notificationSeconds - notificationRemaining;
+                float elapsed = currentNotificationSeconds - notificationRemaining;
                 notificationGroup.alpha = Mathf.Min(1, Mathf.Min(elapsed / .15f, notificationRemaining / .25f));
                 notification.rectTransform.localScale = Vector3.one * Mathf.Lerp(.92f, 1, Mathf.Clamp01(elapsed / .2f));
             }
