@@ -15,8 +15,9 @@ MonoBehaviour:
   turnSeconds: 10
   startingWordSlots: 1
   maximumWordSlots: 9
-  experiencePerNewSlot: 15
+  experiencePerNewSlot: 5
   structureWeight: 0.8
-  baseExperience: 0
+  baseExperience: 10
   scoreExperience: 10
+  conversationLevelTargets: 02000000040000000600000009000000i
   resultSeconds: 4

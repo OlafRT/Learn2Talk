@@ -22,10 +22,12 @@ namespace Learn2Talk.Communication
             new[] { WordCategory.Pronoun, WordCategory.Verb, WordCategory.Pronoun, WordCategory.Conjunction, WordCategory.Pronoun, WordCategory.Verb, WordCategory.Pronoun }
         };
 
-        public static List<WordDefinition> Generate(NpcPersonality npc, WordDatabase database, NpcReaction reaction)
+        public static List<WordDefinition> Generate(NpcPersonality npc, WordDatabase database, NpcReaction reaction, IReadOnlyList<WordDefinition> playerSentence = null)
         {
             var result = new List<WordDefinition>();
             if (npc == null || database == null) return result;
+            WordDefinition echo = ChooseEcho(playerSentence, database);
+            int echoSlot = -1;
             var categories = new List<WordDefinition>[9];
             for (int i = 0; i < categories.Length; i++) categories[i] = new List<WordDefinition>();
             var source = npc.vocabulary.Count > 0 ? npc.vocabulary : database.words;
@@ -42,70 +44,139 @@ namespace Learn2Talk.Communication
             foreach (var pattern in Patterns)
             {
                 if (pattern.Length < minimum || pattern.Length > maximum) continue;
+                if (echo != null && System.Array.IndexOf(pattern, echo.category) < 0) continue;
                 bool available = true;
-                foreach (var category in pattern) if (categories[(int)category].Count == 0) { available = false; break; }
+                bool usedEcho = false;
+                foreach (var category in pattern)
+                {
+                    if (categories[(int)category].Count > 0) continue;
+                    if (echo != null && category == echo.category && !usedEcho) usedEcho = true;
+                    else { available = false; break; }
+                }
                 if (available) patterns.Add(pattern);
             }
             if (patterns.Count > 0)
             {
                 var pattern = patterns[Random.Range(0, patterns.Count)];
-                foreach (var category in pattern) result.Add(Pick(categories[(int)category], npc.preferences, reaction));
+                if (echo != null)
+                {
+                    var slots = new List<int>();
+                    for (int i = 0; i < pattern.Length; i++) if (pattern[i] == echo.category) slots.Add(i);
+                    echoSlot = slots[Random.Range(0, slots.Count)];
+                }
+                for (int i = 0; i < pattern.Length; i++)
+                    result.Add(i == echoSlot ? echo : Pick(categories[(int)pattern[i]], npc, reaction));
             }
             else
             {
-                // Small/custom vocabularies still speak, without silently borrowing unknown NPC words.
+                // Only the one heard word can be imitated outside the NPC's own vocabulary.
                 var available = new List<int>();
                 for (int i = 0; i < categories.Length; i++) if (categories[i].Count > 0) available.Add(i);
-                if (available.Count == 0) return result;
-                int count = Random.Range(minimum, maximum + 1);
-                for (int i = 0; i < count; i++)
-                    result.Add(Pick(categories[available[Random.Range(0, available.Count)]], npc.preferences, reaction));
-            }
-            // Guarantee an emotional response when the NPC knows a matching word, while
-            // sampling both the word and its position freshly from its own vocabulary.
-            bool mirrorMean = reaction == NpcReaction.Mean;
-            bool mirrorKind = reaction == NpcReaction.Friendly || reaction == NpcReaction.Pleased;
-            if (mirrorMean || mirrorKind)
-            {
-                var matching = new List<WordDefinition>();
-                foreach (var pool in categories) foreach (var word in pool)
-                    if (mirrorMean ? word.emotions.mean > word.emotions.kind : word.emotions.kind > word.emotions.mean) matching.Add(word);
-                bool already = result.Exists(w => mirrorMean ? w.emotions.mean > w.emotions.kind : w.emotions.kind > w.emotions.mean);
-                if (!already && matching.Count > 0 && result.Count > 0)
+                if (available.Count == 0)
                 {
-                    var word = matching[Random.Range(0, matching.Count)];
-                    int slot = result.FindIndex(w => w.category == word.category);
-                    result[slot >= 0 ? slot : result.Count - 1] = word;
+                    if (echo != null) result.Add(echo);
+                    return result;
                 }
+                int count = Random.Range(minimum, maximum + 1);
+                if (echo != null) echoSlot = Random.Range(0, count);
+                for (int i = 0; i < count; i++)
+                    result.Add(i == echoSlot ? echo : Pick(categories[available[Random.Range(0, available.Count)]], npc, reaction));
             }
+            // Keep a response to the player's tone and a signature personality word, without replacing the topic.
+            Emotion? responseEmotion = reaction == NpcReaction.Mean ? Emotion.Mean :
+                reaction == NpcReaction.Friendly || reaction == NpcReaction.Pleased ? Emotion.Kind :
+                reaction == NpcReaction.Frightened ? Emotion.Scary :
+                reaction == NpcReaction.Hurt ? Emotion.Sad :
+                reaction == NpcReaction.Amused ? Emotion.Silly : (Emotion?)null;
+            int responseSlot = responseEmotion.HasValue ? EnsureEmotion(result, categories, npc, reaction, responseEmotion.Value, echoSlot, -1) : -1;
+            Emotion? signature = null; float strongest = 0;
+            for (int i = 0; i < 6; i++)
+                if (npc.preferences[(Emotion)i] > strongest) { strongest = npc.preferences[(Emotion)i]; signature = (Emotion)i; }
+            if (signature.HasValue && npc.personalityStrength > 0 && reaction != NpcReaction.Frightened && reaction != NpcReaction.Hurt)
+                EnsureEmotion(result, categories, npc, reaction, signature.Value, echoSlot, responseSlot);
             return result;
         }
 
-        private static WordDefinition Pick(List<WordDefinition> pool, EmotionValues preferences, NpcReaction reaction)
+        private static bool Expresses(WordDefinition word, Emotion emotion)
+        {
+            if (word.emotions[emotion] < 4) return false;
+            if (emotion == Emotion.Kind) return word.emotions.kind > word.emotions.mean;
+            if (emotion == Emotion.Mean) return word.emotions.mean > word.emotions.kind;
+            return true;
+        }
+
+        private static int EnsureEmotion(List<WordDefinition> result, List<WordDefinition>[] categories,
+            NpcPersonality npc, NpcReaction reaction, Emotion emotion, int echoSlot, int protectedSlot)
+        {
+            for (int i = 0; i < result.Count; i++)
+                if (i != echoSlot && Expresses(result[i], emotion)) return i;
+            var matching = new List<WordDefinition>();
+            foreach (var pool in categories) foreach (var word in pool)
+                if (Expresses(word, emotion)) matching.Add(word);
+            if (matching.Count == 0) return -1;
+            // Prefer a substitution that retains the sampled sentence's categories.
+            var fitting = matching.FindAll(word =>
+            {
+                for (int i = 0; i < result.Count; i++)
+                    if (i != echoSlot && i != protectedSlot && result[i].category == word.category) return true;
+                return false;
+            });
+            var selected = Pick(fitting.Count > 0 ? fitting : matching, npc, reaction);
+            int slot = -1;
+            for (int i = 0; i < result.Count; i++)
+                if (i != echoSlot && i != protectedSlot && result[i].category == selected.category) { slot = i; break; }
+            if (slot < 0)
+                for (int i = result.Count - 1; i >= 0; i--) if (i != echoSlot && i != protectedSlot) { slot = i; break; }
+            if (slot >= 0) result[slot] = selected;
+            return slot;
+        }
+
+        private static WordDefinition ChooseEcho(IReadOnlyList<WordDefinition> sentence, WordDatabase database)
+        {
+            if (sentence == null) return null;
+            var candidates = new List<WordDefinition>();
+            int bestPriority = -1;
+            foreach (var word in sentence)
+            {
+                if (word == null || word.storyOnly || !database.words.Contains(word)) continue;
+                int priority = word.category == WordCategory.Noun ? 2 :
+                    word.category == WordCategory.Verb || word.category == WordCategory.Adjective ? 1 : 0;
+                if (priority < bestPriority) continue;
+                if (priority > bestPriority) { candidates.Clear(); bestPriority = priority; }
+                if (!candidates.Contains(word)) candidates.Add(word);
+            }
+            return candidates.Count > 0 ? candidates[Random.Range(0, candidates.Count)] : null;
+        }
+
+        private static WordDefinition Pick(List<WordDefinition> pool, NpcPersonality npc, NpcReaction reaction)
         {
             float total = 0;
-            foreach (var word in pool) total += Weight(word, preferences, reaction);
+            foreach (var word in pool) total += Weight(word, npc, reaction);
             float roll = Random.value * total;
             foreach (var word in pool)
             {
-                roll -= Weight(word, preferences, reaction);
+                roll -= Weight(word, npc, reaction);
                 if (roll <= 0) return word;
             }
             return pool[pool.Count - 1];
         }
-        private static float Weight(WordDefinition word, EmotionValues preferences, NpcReaction reaction)
+        private static float Weight(WordDefinition word, NpcPersonality npc, NpcReaction reaction)
         {
-            float score = 1;
-            for (int i = 0; i < 6; i++) score += word.emotions[(Emotion)i] * preferences[(Emotion)i] * 0.1f;
+            float affinity = 0;
+            for (int i = 0; i < 6; i++) affinity += word.emotions[(Emotion)i] * npc.preferences[(Emotion)i] / 100;
+            float conflict = (word.emotions.kind * npc.preferences.mean + word.emotions.mean * npc.preferences.kind) / 100;
+            float response = 0;
             switch (reaction)
             {
-                case NpcReaction.Frightened: score += (word.emotions.scary + word.emotions.sad) * .5f; break;
-                case NpcReaction.Hurt: score += word.emotions.sad * .7f; break;
-                case NpcReaction.Mean: score += word.emotions.mean * 5; score /= 1 + word.emotions.kind * 2; break;
-                case NpcReaction.Pleased: case NpcReaction.Friendly: score += (word.emotions.kind + word.emotions.greeting) * 5; score /= 1 + word.emotions.mean * 2; break;
-                case NpcReaction.Amused: case NpcReaction.Confused: score += word.emotions.silly * .4f; break;
+                case NpcReaction.Frightened: response = (word.emotions.scary + word.emotions.sad) / 10; break;
+                case NpcReaction.Hurt: response = word.emotions.sad / 10; break;
+                case NpcReaction.Mean: response = (word.emotions.mean - word.emotions.kind) / 10; break;
+                case NpcReaction.Pleased: case NpcReaction.Friendly: response = (word.emotions.kind + word.emotions.greeting - word.emotions.mean) / 10; break;
+                case NpcReaction.Amused: response = word.emotions.silly / 10; break;
             }
-            return Mathf.Max(.01f, score);
+            bool distressed = reaction == NpcReaction.Frightened || reaction == NpcReaction.Hurt;
+            float personality = npc.personalityStrength * (distressed ? .25f : 1);
+            return Mathf.Exp(Mathf.Clamp(personality * (affinity - conflict) + npc.reactionStrength * response * (distressed ? 4 : 1), -8, 8));
         }
     }
 }

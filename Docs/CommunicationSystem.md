@@ -243,3 +243,67 @@ Play Mode validation raycast an off-centre NPC orb at its actual screen position
 SimpleThirdPersonController emits FartJumped only after a successful unlocked air jump. FartNearbyReaction on Player finds NPC colliders within a 3-metre sphere and invokes their existing Mean reaction: angry artwork and a brief turn away. Each affected NPC says exactly Ew for 2.5 seconds using its own overhead ambient label on NPC Interaction Canvas. Multiple NPCs can react at once. The response has a 2-second cooldown and does not start a conversation, award XP or teach words. A normal conversation reply is visually suppressed while that speaker's ambient response is visible. Incapacitated and fleeing NPCs retain their existing behaviour.
 
 Play Mode verification exercised a real ground jump, rejected locked air jump, successful unlocked air jump and rejected third jump. Three nearby NPCs each showed Ew, Angry and TurnedAway; a distant NPC remained neutral and silent. Responses expired normally. A second fart left a fleeing Bo and a panicking worker unchanged while another nearby NPC reacted; the conversation stayed Idle. Compilation and current Console error checks passed. Test positions and unlock overrides were discarded on leaving Play Mode. No standalone build was run.
+
+## Presentation leveling pace
+
+ConversationSettings now requires 5 XP per level (previously 15) and gives 10 base XP per non-empty sentence plus the existing 0–10 score bonus. Every non-empty submission therefore earns at least two levels until the cap; interjections at level six are reachable within two or three submissions. Empty submissions still award no XP. The initial five-noun vocabulary and one starting slot are unchanged, and each gained level still adds a word slot and unlocks its category/starter as before. Learning the power word from the TV is still required.
+
+Play Mode progression checks used real noun submissions through ConversationController, verifying accelerated levels, usable interjections and zero reward for an empty submission. Compilation and current Console error checks passed. Test progression was discarded on leaving Play Mode.
+
+## Category unlock notifications
+
+PlayerVocabulary emits CategoryUnlocked for each newly reached category in level order, including when a single XP reward gains several levels. Learning a word in a still-locked category does not announce a category unlock. Existing knowledge does not suppress the notification when its category becomes usable.
+
+VocabularyProgressHud has a separate New Category Notification Text and CanvasGroup below the word-learning popup, coloured soft lavender (0.77, 0.66, 0.94). It displays New category unlocked: Verb (or the relevant category) with the same fade/pop treatment for 2.8 seconds per category. Category notifications queue independently from word notifications, so both can appear together. Initial nouns are not announced. Progress reset and component disable clear pending notifications.
+
+Play Mode checks verified simultaneous independent word/category labels, multi-level unlock order, a category containing a previously learned word, no category event from word learning alone, no duplicate events on zero XP or at the cap, and reset cleanup. The lavender text and screen position were visually inspected in Game view. Compilation and current Console error checks passed. Test progress was discarded on leaving Play Mode.
+
+## Four-conversation category flow (current pace)
+
+The presentation progression now has explicit target levels after each non-empty sentence: 2, 4, 6, then 9. Conversation one unlocks Verb; two unlocks Adjective and Preposition; three unlocks Pronoun and Interjection; four unlocks Determiner, Adverb and Conjunction. Nouns remain available at the start. Empty submissions do not advance the sequence. Score controls XP progress within the target level, without allowing an early category skip. Word slots still follow the reached level. The target sequence is editable on ConversationSettings. This replaces the earlier unrestricted two-to-four-level XP jump per sentence.
+
+Play Mode checks verified the 2/4/6/9 levels for both zero and perfect sentence scores, progression reset, empty-submission exclusion and the ordered category events. Four real noun submissions through ConversationController reached the intended milestones; the test NPC's nonverbal response was temporarily disabled to isolate progression from its normal temporary conversation refusal. Runtime overrides were discarded on leaving Play Mode. Compilation passed and current Console error checks were clean.
+
+## Replies that echo the player's topic
+
+Ordinary replies now receive the player's sentence. NpcReplyGenerator randomly selects one distinct noun from it to echo. Without nouns, it prefers a verb or adjective, then another eligible word. The echo occupies a matching category slot where a viable reply pattern exists; sparse vocabularies use the existing random fallback with one reserved echo slot. The NPC may imitate this one heard word outside its own pool, without permanently learning it. All other words still come from the NPC's limited vocabulary. Emotional mirroring cannot replace the reserved echo. Additional incidental shared words are still possible through random sampling.
+
+Story-only words are excluded from ordinary echo candidates. Bo's introduction and story reply overrides remain authored and unchanged. Repeat-reply rerolls also receive the player's sentence.
+
+Generator validation sampled 800 replies across the four scene NPCs and mean, kind, frightened and neutral reactions. Checks passed for noun echoing, varied replies, configured word counts, limited remaining vocabulary and preserved emotional mirroring. Additional checks covered unknown-to-NPC nouns, verb fallback and story-word exclusion. An actual Play Mode conversation also returned the player's noun in the NPC reply. Compilation passed and no current Console errors were present. No test assets were retained.
+
+## Strongly distinct NPC personalities (current behaviour)
+
+The three child assets previously had identical emotion preferences, and the reaction multiplier overwhelmed the small personality weight. They now have separate profiles and curated 24-word pools: Mia is strongly kind (kind 10, greeting 7); Max is strongly mean (mean 10); Bo is strongly silly (silly 10, kind 2); the worker is stern (mean 8, kind 2), retaining a 64-word pool. Mia's fear tolerance is 2, Bo's 5, Max's 7 and the worker's 9. New-word teaching caps and the player's starting vocabulary remain unchanged.
+
+NpcPersonality exposes Personality Strength (5) and Reaction Strength (1.5). Word sampling now uses an exponential personality affinity, suppresses conflicting kind/mean words, and adds a smaller response to the player's current tone. Normal replies retain a word reflecting the player's kind/mean reaction and a word expressing the NPC's strongest personality where the pool and reply length permit. These substitutions prefer matching category slots and protect the player's echoed topic word. When frightened or hurt, distress takes priority over the usual signature and personality weighting is reduced. Each child knows scary so frightened replies have a suitable word without expanding their pools. Nonverbal reaction logic, Bo's introduction and story overrides are preserved.
+
+A final 2,400-reply sample across all four scene NPCs and neutral, friendly, mean and frightened reactions passed topic retention, pool membership, reply length, story-word exclusion, personality/reaction anchors and random variety checks. With the same neutral table input, average emotion totals per reply were: Mia kind 10.36 / mean 0; Max mean 10.64 / kind 0; Bo silly 10.73; worker mean 8.65. Actual Play Mode replies included Mia's You love the car and Max's My dog hate stupidly. Bo still delivered exactly With fart jump twice and taught Fart. Compilation passed and the current Console had no errors. No persistent test assets or progress were retained; no standalone build was run.
+
+## Held remote behind the player's hand
+
+ItemBillboardDisplay now draws the held remote at sorting order -1, behind the player's artwork at 0. The hand anchor is (0.34, 0.72, 0.03) in Player Artwork local space: slightly lowered into the hand and behind its billboard plane. Opaque arm/hand pixels cover the grip while the top and outer edge remain visible. World pickup rendering stays at order 0. Play Mode close-ups verified the overlap and that the held pickup collider remains disabled. Compilation and current Console error checks passed. Temporary camera zoom and pickup state were discarded on leaving Play Mode.
+
+## Individual NPC drawings
+
+DaycareWithNPC now assigns MiaNeutral/Happy/Angry/Scared to Mia, MaxNeutral/Happy/Angry/Scared to Max, BoNeutral/Happy/Angry/Scared to Bo, and DaycareWorkerNeutral/Happy/Angry/Scared to the worker. All sixteen PNGs are imported as transparent single sprites at 512 pixels per unit, with full-rectangle meshes, no mipmaps and uncompressed colours. Each character's set shares a foot-aligned pivot derived from its neutral artwork, preserving expression registration. Placeholder SpriteRenderer tints have been cleared to white. The worker's existing larger scale, billboard behaviour and scared-sprite collapse remain intact.
+
+The four neutral appearances were visually checked in the room. Play Mode checks verified all sixteen character/expression mappings and the worker's new scared artwork during a complete faint/collapse. Runtime validation overrides were discarded on leaving Play Mode. Current Console error checks were clean. No runtime code was changed for this asset update.
+
+The Word of Power learning notification now lasts at least 8 seconds, increased from 4.5. Ordinary word popups remain at 2.8 seconds and the TV reveal effects retain their existing timing. Play Mode verification confirmed the power-word message was fully visible after five seconds and had faded after eight seconds. Compilation passed and current Console error checks were clean.
+
+## Remote follows every player sprite
+
+PlayerBillboardAnimator now has a Held Item Anchor and five editable hand poses under Held item hand poses: idle, walk left, walk right, jump/fall and fart jump. Each pose has a local position relative to Player Artwork and a Z rotation. The existing Remote Hand Anchor is assigned in DaycareWithNPC. The active sprite selects the anchor pose in the same LateUpdate as the artwork, and disabling the animator restores the idle grip.
+
+ItemBillboardDisplay updates at execution order 200, after PlayerBillboardAnimator at 100. While held, the remote follows the hand anchor's rotation and billboard plane, preserving its size and drawing behind the player's hand/arm. World pickups retain their camera-facing behaviour. The fart pose places the remote behind the tucked arm, partly obscured by the body.
+
+Play Mode checks observed actual idle, both walking frames, jump/fall and fart-jump sprite changes. Each frame used its corresponding hand pose; measured remote-centre/anchor distance and rotation error were zero. Controlled close-ups checked the raised jumping hand, both walking hands and the tucked fart pose; walking grips were tightened after inspection. Compilation and current Console error checks passed. Temporary pose overrides, camera zoom, pickup state and jump unlocks were discarded when leaving Play Mode. No new test assets or standalone build were created.
+
+## Gradual TV darkening
+
+PowerWordOverlay now begins a watching phase when the TV video actually starts playing. TelevisionPresentation supplies playback progress up to the existing two-seconds-before-end reveal point. A smooth fade gradually darkens the scene around the clear TV cutout; it does not draw the discovery trails during viewing. The reveal preserves the accumulated darkness, avoiding a bright flash or restarted fade, then adds the original trails and sound with the power-word unlock. Its existing final fade-out restores normal viewing after the reveal. Cancelling/resetting the TV stops and clears both phases.
+
+Full TVVideo.mp4 Play Mode playback measured darkness 0 at startup, 0.15 at four seconds, 0.46 at eight, 0.80 at twelve, and 0.99 at sixteen. The reveal began near seventeen seconds with continuous darkness and trails; the TV switched off after playback, and the effect finished normally. A second playback visually confirmed the mid-video TV cutout, and story reset cleared the overlay. Compilation passed and current Console error checks were clean. Runtime validation overrides were discarded on leaving Play Mode.
+
+The TV clear cutout was subsequently tightened from +/-0.61 local units to the Video Screen quad's exact +/-0.5 bounds, so the TV bezel is darkened too. Darken Playback Fraction on TelevisionPresentation is now 0.7: full darkness arrives around 12 seconds into the current clip, instead of near 17 seconds. Play Mode playback verified full darkness before the word reveal, with the TV screen alone unobscured; the tighter cutout was visually checked. Compilation passed and current Console error checks were clean.

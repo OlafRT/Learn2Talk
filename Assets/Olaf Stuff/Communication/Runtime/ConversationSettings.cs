@@ -8,10 +8,12 @@ namespace Learn2Talk.Communication
         [Min(1)] public float turnSeconds = 10;
         [Range(1, 12)] public int startingWordSlots = 1;
         [Range(1, 12)] public int maximumWordSlots = 9;
-        [Min(1)] public int experiencePerNewSlot = 15;
+        [Min(1)] public int experiencePerNewSlot = 5;
         [Range(0.51f, 1)] public float structureWeight = 0.8f;
-        [Min(0)] public int baseExperience = 0;
+        [Min(0)] public int baseExperience = 10;
         [Min(0)] public int scoreExperience = 10;
+        [Tooltip("Target levels after each non-empty conversation; the last target repeats.")]
+        public int[] conversationLevelTargets = { 2, 4, 6, 9 };
         [Min(0.5f)] public float resultSeconds = 4;
         public static int UnlockLevel(WordCategory category)
         {

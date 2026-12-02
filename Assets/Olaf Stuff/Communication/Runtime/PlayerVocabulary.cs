@@ -10,9 +10,11 @@ namespace Learn2Talk.Communication
         [SerializeField] private ConversationSettings settings;
         private readonly HashSet<string> known = new HashSet<string>();
         private bool initialized;
+        private int completedConversations;
         public event Action Changed;
         public event Action ProgressReset;
         public event Action<WordDefinition> Learned;
+        public event Action<WordCategory> CategoryUnlocked;
         public int Experience { get; private set; }
         public int WordSlots => Mathf.Clamp(settings.startingWordSlots + Experience / Mathf.Max(1, settings.experiencePerNewSlot),
             settings.startingWordSlots, Mathf.Max(settings.startingWordSlots, settings.maximumWordSlots));
@@ -35,7 +37,7 @@ namespace Learn2Talk.Communication
             if (database == null || settings == null) throw new InvalidOperationException("Vocabulary needs a database and settings.");
             if (!database.Validate(out string error)) throw new InvalidOperationException(error);
             initialized = true;
-            known.Clear(); Experience = 0;
+            known.Clear(); Experience = 0; completedConversations = 0;
             foreach (var word in database.words) if (word.initiallyKnown) known.Add(word.id);
             EnsureUnlockedWords();
         }
@@ -46,11 +48,32 @@ namespace Learn2Talk.Communication
             if (word == null || !database.words.Contains(word) || !known.Add(word.id)) return false;
             Changed?.Invoke(); Learned?.Invoke(word); return true;
         }
+        public int AwardConversationExperience(float sentenceScore)
+        {
+            Initialize();
+            var targets = settings.conversationLevelTargets;
+            int rawReward = settings.baseExperience + Mathf.RoundToInt(Mathf.Clamp01(sentenceScore / 100) * settings.scoreExperience);
+            if (targets == null || targets.Length == 0 || AtMaximumLevel)
+            { AwardExperience(rawReward); return rawReward; }
+            int target = Mathf.Clamp(targets[Mathf.Min(completedConversations, targets.Length - 1)], Level, MaximumLevel);
+            completedConversations++;
+            // Score fills the bar within this step, while each conversation reaches exactly its intended category milestone.
+            int progress = Mathf.RoundToInt(Mathf.Clamp01(sentenceScore / 100) * (ExperienceToNextLevel - 1));
+            int targetExperience = (target - 1) * ExperienceToNextLevel + progress;
+            int reward = Mathf.Max(0, targetExperience - Experience);
+            AwardExperience(reward);
+            return reward;
+        }
         public void AwardExperience(int amount)
         {
-            Initialize(); Experience += Mathf.Max(0, amount);
+            Initialize();
+            int previousLevel = Level;
+            Experience += Mathf.Max(0, amount);
             var starters = EnsureUnlockedWords();
             Changed?.Invoke();
+            for (int level = previousLevel + 1; level <= Level; level++)
+                foreach (WordCategory category in Enum.GetValues(typeof(WordCategory)))
+                    if (ConversationSettings.UnlockLevel(category) == level) CategoryUnlocked?.Invoke(category);
             foreach (var starter in starters) Learned?.Invoke(starter);
         }
         private List<WordDefinition> EnsureUnlockedWords()

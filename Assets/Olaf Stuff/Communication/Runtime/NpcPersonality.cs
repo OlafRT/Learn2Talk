@@ -10,6 +10,10 @@ namespace Learn2Talk.Communication
         public string displayName = "Toddler";
         public Color color = new Color(0.5f, 0.8f, 0.7f);
         public EmotionValues preferences;
+        [Tooltip("How strongly the NPC's own personality biases random word choices.")]
+        [Range(0, 6)] public float personalityStrength = 5;
+        [Tooltip("How much the player's tone influences wording, in addition to the NPC's personality.")]
+        [Range(0, 6)] public float reactionStrength = 1.5f;
         [Range(0, 10)] public float fearTolerance = 4;
         [Range(0, 10)] public float meanTolerance = 4;
         public bool isAdult;
@@ -33,7 +37,7 @@ namespace Learn2Talk.Communication
             return NpcReaction.Neutral;
         }
 
-        public List<WordDefinition> GenerateReply(WordDatabase database, NpcReaction reaction)
-        { return NpcReplyGenerator.Generate(this, database, reaction); }
+        public List<WordDefinition> GenerateReply(WordDatabase database, NpcReaction reaction, IReadOnlyList<WordDefinition> playerSentence = null)
+        { return NpcReplyGenerator.Generate(this, database, reaction, playerSentence); }
     }
 }

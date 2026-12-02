@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4b4ccc7b0561b80418ed388ba585fd6b
+guid: c35d882a3b3c87d4ea94b518ad671190
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 7706966956829604838
-    second: Person1Happy_0
+      213: -6452253169588257274
+    second: DaycareWorkerAngry_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,8 +49,8 @@ TextureImporter:
   spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 0
-  alignment: 7
-  spritePivot: {x: 0.5, y: 0}
+  alignment: 9
+  spritePivot: {x: 0.44921875, y: 0.009765625}
   spritePixelsToUnits: 512
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Person1Happy_0
+      name: DaycareWorkerAngry_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6eb708d2d95a4fa60800000000000000
-      internalID: 7706966956829604838
+      spriteID: 60ebdc18dedf476a0800000000000000
+      internalID: -6452253169588257274
       vertices: []
       indices: 
       edges: []

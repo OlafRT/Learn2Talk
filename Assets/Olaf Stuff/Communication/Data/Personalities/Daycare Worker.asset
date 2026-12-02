@@ -15,12 +15,14 @@ MonoBehaviour:
   displayName: Daycare Worker
   color: {r: 0.5, g: 0.8, b: 0.7, a: 1}
   preferences:
-    kind: 7
-    mean: 0
+    kind: 2
+    mean: 8
     scary: 0
-    greeting: 5
+    greeting: 2
     sad: 0
-    silly: 2
+    silly: 0
+  personalityStrength: 5
+  reactionStrength: 1.5
   fearTolerance: 9
   meanTolerance: 4
   isAdult: 1
@@ -71,7 +73,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 76305cba143528e41ad0941d138be218, type: 2}
   - {fileID: 11400000, guid: e1d8770c56db93b4c90d19c20699ab92, type: 2}
   - {fileID: 11400000, guid: e99c772cf7191104fb2028267dfda555, type: 2}
-  - {fileID: 11400000, guid: 3ac65cdb77f679748b47a52533f1aebf, type: 2}
+  - {fileID: 11400000, guid: 41c30fc7992dfb747b736f7ebc70ee50, type: 2}
   - {fileID: 11400000, guid: bb0a00aecf504a84da82afdbaf4bdcaf, type: 2}
   - {fileID: 11400000, guid: 7cbaa27f23d65e744a0bc5a92ce2ef31, type: 2}
   - {fileID: 11400000, guid: 959c9db323add1347aabfbead6415ec7, type: 2}
@@ -81,8 +83,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b2dd95c342dc568478317cdd3c42517d, type: 2}
   - {fileID: 11400000, guid: 80cb0fefc425f1f4f98d2c264797829a, type: 2}
   - {fileID: 11400000, guid: d3afeb5fdae381e49b7e5ac59e998177, type: 2}
-  - {fileID: 11400000, guid: 5f657a8fc895d3d4c8ff9d54a529ceac, type: 2}
-  - {fileID: 11400000, guid: e8666e8c8ae308f40977ce59e005ea40, type: 2}
+  - {fileID: 11400000, guid: f1ec6a617d58df641bfa8c9267dd0a6b, type: 2}
+  - {fileID: 11400000, guid: b4bdc4a630272b34ab11a8963ef36bea, type: 2}
   - {fileID: 11400000, guid: 0b9ca49e995d2c64292174f2db1fdec7, type: 2}
   - {fileID: 11400000, guid: 8220a710db9ad7648a5fccfa4f49fef4, type: 2}
   - {fileID: 11400000, guid: 8122a2e14aae48349a2b23396b874a4b, type: 2}

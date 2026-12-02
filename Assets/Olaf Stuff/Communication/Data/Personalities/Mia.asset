@@ -15,13 +15,15 @@ MonoBehaviour:
   displayName: Mia
   color: {r: 0.51, g: 0.81, b: 0.69, a: 1}
   preferences:
-    kind: 6
+    kind: 10
     mean: 0
     scary: 0
-    greeting: 5
+    greeting: 7
     sad: 0
-    silly: 7
-  fearTolerance: 4
+    silly: 1
+  personalityStrength: 5
+  reactionStrength: 1.5
+  fearTolerance: 2
   meanTolerance: 4
   isAdult: 0
   vocabularyLimit: 24
@@ -31,25 +33,25 @@ MonoBehaviour:
   - {fileID: 11400000, guid: eb7a47ee1e9233c4c86cc5c6d3ac44b4, type: 2}
   - {fileID: 11400000, guid: b4a1a7dd76a441a4b9fcb6474cc51dd8, type: 2}
   - {fileID: 11400000, guid: 15e701b10f38c544e934d23b2457d21a, type: 2}
-  - {fileID: 11400000, guid: 6f46afa80d327364fa6e09b99aaac67b, type: 2}
   - {fileID: 11400000, guid: 4a611d30a37ed6042bbfc89a19417201, type: 2}
-  - {fileID: 11400000, guid: 973f9a4a6e0f22c4db20e0881590af82, type: 2}
   - {fileID: 11400000, guid: b029fed9e15e64f409bdc6ba7dc4f91e, type: 2}
+  - {fileID: 11400000, guid: 6de426297c0daaa409d66444a3832df0, type: 2}
   - {fileID: 11400000, guid: 0bd4f0dfdbbdcc349bc0f9636ea69118, type: 2}
-  - {fileID: 11400000, guid: 23cb8c84c5dd3b94682cd9f001903d3a, type: 2}
   - {fileID: 11400000, guid: d48d68bd71b708643badf2f22bc61ba1, type: 2}
+  - {fileID: 11400000, guid: 0a4aa84e8e48c954681406b488cc58da, type: 2}
+  - {fileID: 11400000, guid: 986c4ff3d989f8d4c97f242b51a199cb, type: 2}
   - {fileID: 11400000, guid: a437e53002ef5014f885461040b7f87a, type: 2}
-  - {fileID: 11400000, guid: 1816979672f48c44c8b3487c8640ac2e, type: 2}
-  - {fileID: 11400000, guid: ba1b25b563a463c47b89549c7b7c674d, type: 2}
+  - {fileID: 11400000, guid: fcf4e4d556e949d4aac230b44de48092, type: 2}
   - {fileID: 11400000, guid: a2d8f9fe4ebd5b1448923e1e1933c72c, type: 2}
+  - {fileID: 11400000, guid: c98bc65787fc1fb42ad6cfc5a1f8e6c4, type: 2}
   - {fileID: 11400000, guid: 02011de120e41c74caddbf6b1cd8aa4b, type: 2}
-  - {fileID: 11400000, guid: f6a7c93c090271443a616085263ae551, type: 2}
   - {fileID: 11400000, guid: 77995b9749c567f4da6b975fa1167860, type: 2}
-  - {fileID: 11400000, guid: 6656d338efeaf814185cefc214c8713e, type: 2}
+  - {fileID: 11400000, guid: fdf9c102036ef594c94067a780b08fcf, type: 2}
   - {fileID: 11400000, guid: 1a39207bdd3e74840aa7532b07456318, type: 2}
+  - {fileID: 11400000, guid: 6656d338efeaf814185cefc214c8713e, type: 2}
   - {fileID: 11400000, guid: 03fbe71ad0881ee45bdf13850497d94f, type: 2}
   - {fileID: 11400000, guid: 0f3be81f8f7a13a4887303ea140bfa07, type: 2}
   - {fileID: 11400000, guid: 0ddcec693267a2a4e825f17f701db2fc, type: 2}
-  - {fileID: 11400000, guid: 876d78cc3bfe56041b777387a17a31a9, type: 2}
+  - {fileID: 11400000, guid: 975b81e9447e08f4d980814cf297a78d, type: 2}
   minimumReplyWords: 2
   maximumReplyWords: 4

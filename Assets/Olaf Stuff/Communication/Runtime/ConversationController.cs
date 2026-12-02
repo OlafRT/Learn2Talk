@@ -77,8 +77,7 @@ namespace Learn2Talk.Communication
                 Reaction = NpcReaction.Friendly;
             if (story != null) story.ProcessSentence(this);
             State = ConversationState.NpcTurn; replyRemaining = npcReplyDelay; TimeRemaining = 0;
-            AwardedExperience = sentence.Count == 0 ? 0 : settings.baseExperience + Mathf.RoundToInt(Result.total / 100 * settings.scoreExperience);
-            if (AwardedExperience > 0) vocabulary.AwardExperience(AwardedExperience);
+            AwardedExperience = sentence.Count == 0 ? 0 : vocabulary.AwardConversationExperience(Result.total);
             Changed?.Invoke(); onNpcReaction.Invoke(Reaction);
         }
         private void Update()
@@ -110,9 +109,9 @@ namespace Learn2Talk.Communication
                     resultRemaining = Mathf.Max(resultRemaining, introductionVoice.PlayWords(new[] { taughtWord }));
                 State = ConversationState.Result; Changed?.Invoke(); return;
             }
-            var words = replyOverride ?? Npc.GenerateReply(vocabulary.Database, Reaction);
+            var words = replyOverride ?? Npc.GenerateReply(vocabulary.Database, Reaction, sentence);
             for (int attempt = 0; replyOverride == null && attempt < 8 && Format(words) == previousReply; attempt++)
-                words = Npc.GenerateReply(vocabulary.Database, Reaction);
+                words = Npc.GenerateReply(vocabulary.Database, Reaction, sentence);
             var learned = new List<string>();
             if (words.Count > 0)
             {

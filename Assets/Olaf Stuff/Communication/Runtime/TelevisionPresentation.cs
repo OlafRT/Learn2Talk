@@ -17,6 +17,7 @@ namespace Learn2Talk.Communication
         [SerializeField] private Camera viewingCamera;
         [SerializeField, Min(.5f)] private float revealSeconds = 4.5f;
         [SerializeField, Min(0)] private float revealBeforeEndSeconds = 2;
+        [SerializeField, Range(.1f, 1)] private float darkenPlaybackFraction = .7f;
         private VideoPlayer video;
         private RenderTexture texture;
         private Material screenMaterial, originalMaterial;
@@ -63,16 +64,22 @@ namespace Learn2Talk.Communication
             if (!IsPowered) return;
             if (screenMaterial != null) { screenMaterial.SetTexture("_BaseMap", texture); screenMaterial.SetColor("_BaseColor", Color.white); }
             sender.Play();
+            if (reveal != null) reveal.BeginWatching(GetComponent<Renderer>(), player, viewingCamera != null ? viewingCamera : Camera.main);
         }
         private void Update()
         {
-            if (IsPowered && !discoveryStarted && video != null && video.isPrepared && video.isPlaying &&
-                video.time >= System.Math.Max(0, video.length - revealBeforeEndSeconds)) RevealPowerWord();
+            if (IsPowered && !discoveryStarted && video != null && video.isPrepared && video.isPlaying)
+            {
+                double revealTime = System.Math.Max(0, video.length - revealBeforeEndSeconds);
+                if (reveal != null) reveal.SetWatchingProgress((float)(video.time / System.Math.Max(.001, revealTime * darkenPlaybackFraction)));
+                if (video.time >= revealTime) RevealPowerWord();
+            }
         }
         private void Finished(VideoPlayer sender)
         {
             if (playbackFinished) return;
             RevealPowerWord();
+            if (!discoveryStarted && reveal != null) reveal.Stop();
             playbackFinished = true;
             if (videoScreen != null) videoScreen.enabled = false;
             sender.Stop();

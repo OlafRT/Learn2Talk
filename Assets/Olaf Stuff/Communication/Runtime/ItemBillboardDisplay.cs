@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Learn2Talk.Communication
 {
+    [DefaultExecutionOrder(200)]
     public sealed class ItemBillboardDisplay : MonoBehaviour
     {
         [SerializeField] private SpriteRenderer artwork;
@@ -22,10 +23,11 @@ namespace Learn2Talk.Communication
             Vector3 parentScale = artwork.transform.parent.lossyScale;
             artwork.transform.localScale = new Vector3(scale / Mathf.Max(.001f, Mathf.Abs(parentScale.x)),
                 scale / Mathf.Max(.001f, Mathf.Abs(parentScale.y)), scale / Mathf.Max(.001f, Mathf.Abs(parentScale.z)));
-            artwork.transform.rotation = viewingCamera.transform.rotation;
+            artwork.transform.rotation = held && transform.parent != null ? transform.parent.rotation : viewingCamera.transform.rotation;
             Vector3 center = transform.position + (held ? Vector3.zero : Vector3.up * worldVerticalOffset);
             artwork.transform.position = center - artwork.transform.TransformVector(artwork.sprite.bounds.center);
-            artwork.sortingOrder = held ? 1 : 0;
+            // Draw the held item first, so the player's opaque hand/arm pixels cover its grip.
+            artwork.sortingOrder = held ? -1 : 0;
         }
     }
 }

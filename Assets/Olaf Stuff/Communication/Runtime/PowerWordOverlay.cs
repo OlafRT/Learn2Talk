@@ -11,17 +11,35 @@ namespace Learn2Talk.Communication
         private Transform player;
         private Camera view;
         private float elapsed, duration;
-        public bool IsPlaying => enabled && duration > 0;
+        private bool watching;
+        private float watchingDarkness, revealStartDarkness;
+        public bool IsPlaying => enabled && (watching || duration > 0);
+        public float Darkness => watching ? watchingDarkness : duration > 0 ?
+            Mathf.Lerp(revealStartDarkness, 1, Mathf.Clamp01(elapsed / .3f)) * Mathf.Clamp01((duration - elapsed) / .9f) : 0;
+        public void BeginWatching(Renderer television, Transform recipient, Camera camera)
+        {
+            source = television; player = recipient; view = camera;
+            watching = true; watchingDarkness = 0; duration = 0; elapsed = 0;
+            raycastTarget = false; enabled = true; SetVerticesDirty();
+        }
+        public void SetWatchingProgress(float progress)
+        {
+            if (!watching) return;
+            watchingDarkness = Mathf.SmoothStep(0, 1, Mathf.Clamp01(progress));
+            SetVerticesDirty();
+        }
         public void Play(Renderer television, Transform recipient, Camera camera, float seconds)
         {
             source = television; player = recipient; view = camera;
+            revealStartDarkness = watching ? watchingDarkness : 0;
+            watching = false;
             duration = Mathf.Max(.5f, seconds); elapsed = 0;
             raycastTarget = false; enabled = true; SetVerticesDirty();
         }
-        public void Stop() { duration = 0; enabled = false; }
+        public void Stop() { watching = false; watchingDarkness = revealStartDarkness = 0; duration = 0; enabled = false; }
         private void Update()
         {
-            if (source == null || player == null || view == null || (elapsed += Time.unscaledDeltaTime) >= duration) { Stop(); return; }
+            if (source == null || player == null || view == null || !watching && (elapsed += Time.unscaledDeltaTime) >= duration) { Stop(); return; }
             SetVerticesDirty();
         }
         private Vector2 Local(Vector3 world)
@@ -32,7 +50,7 @@ namespace Learn2Talk.Communication
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            if (source == null || player == null || view == null || duration <= 0 || view.WorldToScreenPoint(source.bounds.center).z <= 0) return;
+            if (source == null || player == null || view == null || !IsPlaying || view.WorldToScreenPoint(source.bounds.center).z <= 0) return;
             Bounds bounds = source.bounds;
             Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
             for (int i = 0; i < 8; i++)
@@ -44,13 +62,13 @@ namespace Learn2Talk.Communication
             Rect hole = Rect.MinMaxRect(min.x - 6, min.y - 6, max.x + 6, max.y + 6);
             if (!rect.Overlaps(hole)) return;
             float envelope = Mathf.Clamp01(elapsed / .3f) * Mathf.Clamp01((duration - elapsed) / .9f);
-            Color dim = new Color(0, 0, 0, .94f * envelope);
+            Color dim = new Color(0, 0, 0, .94f * Darkness);
             float left = Mathf.Clamp(hole.xMin, rect.xMin, rect.xMax), right = Mathf.Clamp(hole.xMax, rect.xMin, rect.xMax);
             float bottom = Mathf.Clamp(hole.yMin, rect.yMin, rect.yMax), top = Mathf.Clamp(hole.yMax, rect.yMin, rect.yMax);
             if (focusSurface != null)
             {
-                Vector2 a = Local(focusSurface.TransformPoint(new Vector3(-.61f, -.61f, 0))), b = Local(focusSurface.TransformPoint(new Vector3(-.61f, .61f, 0)));
-                Vector2 c = Local(focusSurface.TransformPoint(new Vector3(.61f, .61f, 0))), d = Local(focusSurface.TransformPoint(new Vector3(.61f, -.61f, 0)));
+                Vector2 a = Local(focusSurface.TransformPoint(new Vector3(-.5f, -.5f, 0))), b = Local(focusSurface.TransformPoint(new Vector3(-.5f, .5f, 0)));
+                Vector2 c = Local(focusSurface.TransformPoint(new Vector3(.5f, .5f, 0))), d = Local(focusSurface.TransformPoint(new Vector3(.5f, -.5f, 0)));
                 Vector2 bl = a.x < d.x ? a : d, br = a.x < d.x ? d : a;
                 Vector2 tl = b.x < c.x ? b : c, tr = b.x < c.x ? c : b;
                 bl = Vector2.Max(rect.min, Vector2.Min(rect.max, bl)); br = Vector2.Max(rect.min, Vector2.Min(rect.max, br));
@@ -66,6 +84,7 @@ namespace Learn2Talk.Communication
                 Quad(mesh, new Vector2(rect.xMin, bottom), new Vector2(left, top), dim);
                 Quad(mesh, new Vector2(right, bottom), new Vector2(rect.xMax, top), dim);
             }
+            if (watching) return;
             Vector2 start = Local(source.bounds.center), end = Local(player.position + Vector3.up * .5f);
             Vector2 delta = end - start, perpendicular = new Vector2(-delta.y, delta.x).normalized;
             for (int i = 0; i < 28; i++)
