@@ -13,12 +13,21 @@ namespace Learn2Talk.Prototype
         [SerializeField, Min(0)] private float moveForce = 30f;
         [SerializeField, Min(0)] private float airMoveForce = 15f;
         [SerializeField, Min(0)] private float maxSpeed = 5f;
-        [SerializeField, Min(0)] private float turnSpeed = 12f;
+
+        [Header("Footsteps")]
+        [SerializeField] private AudioSource footstepAudio;
+        [SerializeField] private AudioClip[] footstepSounds;
+        [SerializeField, Range(0, 1)] private float footstepVolume = 0.6f;
+        [SerializeField, Min(0.05f)] private float footstepInterval = 0.4f;
+        [SerializeField, Min(0)] private float footstepMinSpeed = 0.2f;
+
+        private float nextFootstepTime;
 
         [Header("Jump")]
         [SerializeField, Min(0)] private float jumpForce = 7f;
         [SerializeField] public bool canDoubleJump = false;
         [SerializeField, Min(.01f)] private float fartPoseSeconds = .3f;
+
         [Header("Double jump sound")]
         [SerializeField] private AudioSource doubleJumpAudio;
         [SerializeField] private AudioClip doubleJumpSound;
@@ -71,6 +80,7 @@ namespace Learn2Talk.Prototype
         {
             CheckGrounded();
             HandleMovement();
+            HandleFootsteps();
         }
 
         private void ReadInput()
@@ -148,6 +158,35 @@ namespace Learn2Talk.Prototype
                     ForceMode.Acceleration
                 );
             }
+        }
+
+        private void HandleFootsteps()
+        {
+            if (!isGrounded || movementInput.sqrMagnitude < 0.01f)
+                return;
+
+            Vector3 horizontalVelocity = new Vector3(
+                body.linearVelocity.x,
+                0,
+                body.linearVelocity.z
+            );
+
+            if (horizontalVelocity.magnitude < footstepMinSpeed)
+                return;
+
+            if (Time.time < nextFootstepTime)
+                return;
+
+            if (footstepAudio == null || footstepSounds == null || footstepSounds.Length == 0)
+                return;
+
+            AudioClip clip = footstepSounds[
+                Random.Range(0, footstepSounds.Length)
+            ];
+
+            footstepAudio.PlayOneShot(clip, footstepVolume);
+
+            nextFootstepTime = Time.time + footstepInterval;
         }
 
         public bool TryJump()
