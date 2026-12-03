@@ -28,6 +28,11 @@ namespace Learn2Talk.Prototype
         [SerializeField] public bool canDoubleJump = false;
         [SerializeField, Min(.01f)] private float fartPoseSeconds = .3f;
 
+        [Header("Normal jump sound")]
+        [SerializeField] private AudioSource jumpAudio;
+        [SerializeField] private AudioClip jumpSound;
+        [SerializeField, Range(0, 1)] private float jumpVolume = .8f;
+
         [Header("Double jump sound")]
         [SerializeField] private AudioSource doubleJumpAudio;
         [SerializeField] private AudioClip doubleJumpSound;
@@ -213,6 +218,8 @@ namespace Learn2Talk.Prototype
                 if (doubleJumpAudio != null && doubleJumpSound != null) doubleJumpAudio.PlayOneShot(doubleJumpSound, doubleJumpVolume);
                 FartJumped?.Invoke();
             }
+            else if (jumpAudio != null && jumpSound != null)
+                jumpAudio.PlayOneShot(jumpSound, jumpVolume);
             return true;
         }
 

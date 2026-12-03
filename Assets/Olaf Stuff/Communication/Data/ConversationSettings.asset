@@ -21,3 +21,4 @@ MonoBehaviour:
   scoreExperience: 10
   conversationLevelTargets: 02000000040000000600000009000000i
   resultSeconds: 4
+  voiceGainDecibels: 8

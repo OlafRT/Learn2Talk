@@ -16,6 +16,9 @@ namespace Learn2Talk.Communication
         [Tooltip("Target levels after each non-empty conversation; the last target repeats.")]
         public int[] conversationLevelTargets = { 2, 4, 6, 9 };
         [Min(0.5f)] public float resultSeconds = 4;
+        [Header("Word voices")]
+        [Tooltip("Gain for player and NPC word recordings. Applies to the next spoken word; +8 dB is about 2.5 times the signal amplitude.")]
+        [Range(-12, 12)] public float voiceGainDecibels = 8;
         public static int UnlockLevel(WordCategory category)
         {
             switch(category)

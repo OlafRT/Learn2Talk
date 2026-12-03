@@ -6,6 +6,7 @@ namespace Learn2Talk.Communication
     [RequireComponent(typeof(AudioSource))]
     public sealed class WordVoicePlayer : MonoBehaviour
     {
+        [SerializeField] private ConversationSettings settings;
         private readonly Queue<WordDefinition> pending = new Queue<WordDefinition>();
         private AudioSource source;
         public bool IsBusy => pending.Count > 0 || source != null && source.isPlaying;
@@ -27,7 +28,9 @@ namespace Learn2Talk.Communication
         private void Update()
         {
             if (source == null || source.isPlaying || pending.Count == 0) return;
-            source.clip = pending.Dequeue().voiceClip; source.Play();
+            source.clip = pending.Dequeue().voiceClip;
+            float gain = settings != null ? Mathf.Pow(10, settings.voiceGainDecibels / 20) : 1;
+            source.PlayOneShot(source.clip, gain);
         }
         public void StopSpeech() { pending.Clear(); if (source != null) source.Stop(); }
         private void OnDisable() { StopSpeech(); }

@@ -23,7 +23,7 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 4
-  voiceClip: {fileID: 0}
+  voiceClip: {fileID: 8300000, guid: 99ae1ee81501f81479603936fc3d197a, type: 3}
   storyOnly: 1
   discoveryMessage: 'Word of Power learned: FUCK (Interjection)'
   verbUse: 2

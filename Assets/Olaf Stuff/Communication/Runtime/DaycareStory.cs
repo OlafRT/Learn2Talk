@@ -90,7 +90,6 @@ namespace Learn2Talk.Communication
             vocabulary.Learn(powerWord);
             foreach (var word in vocabulary.Database.words)
                 if (word != powerWord && word.storyOnly && Is(word, powerWord.text)) vocabulary.Learn(word, false);
-            if (player.TryGetComponent<WordVoicePlayer>(out var voice)) voice.PlayWord(powerWord);
             Advance(DaycareStage.PowerLearned); return true;
         }
         public void CancelTelevisionVideo()

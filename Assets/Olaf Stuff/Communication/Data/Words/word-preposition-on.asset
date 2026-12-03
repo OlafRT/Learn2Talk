@@ -23,7 +23,7 @@ MonoBehaviour:
     greeting: 0
     sad: 0
     silly: 0
-  voiceClip: {fileID: 0}
+  voiceClip: {fileID: 8300000, guid: feeea4b8e53d4f34e8214abb0afdf4cd, type: 3}
   storyOnly: 0
   discoveryMessage: 
   verbUse: 2

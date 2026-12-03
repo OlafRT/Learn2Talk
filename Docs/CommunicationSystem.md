@@ -351,3 +351,33 @@ Play Mode checks verified remote hover/pickup, the TV model and repaired orb bec
 ## Seven-word sentence cap
 
 ConversationSettings.maximumWordSlots is now 7. Maximum language level is separately fixed at 9 so all nine category unlocks and the 2/4/6/9 presentation milestones remain available. Word capacity progresses 1 -> 2 -> 4 -> 6 -> 7 with those milestones. Play Mode checks verified max level nine, all nine usable categories, seven visible orbs, automatic submission after the seventh word and rejection of an eighth selection. Compilation and current Console error checks passed; runtime test progress was discarded on leaving Play Mode.
+
+## Remaining voice lines and normal jump sound
+
+All 196 word entries now have recordings: 108 new assignments plus the 88 existing assignments. Category and spelling matching ignores case and display punctuation; KABOOOOM explicitly uses Interjection-Audio/Kabooom.mp3. Docs/VoiceLineAudit.md now reports complete coverage with no missing words.
+
+Player / SimpleThirdPersonController has a Normal Jump Sound section with Jump Audio, Jump Sound and Jump Volume (default 0.8). JumpSound.mp3 is assigned to a dedicated child Jump Audio source. Only an accepted grounded jump plays it. The existing double-jump branch retains its Fart sound, pose and event. Footstep and word-voice sources are unchanged.
+
+Play Mode verified a grounded jump played JumpSound without fart audio, a locked air-jump attempt was silent, a learned Fart double jump played fart audio without JumpSound, and a rejected third jump was silent. A sequence of three newly voiced words played through the existing word speaker and completed. All 196 clip references matched their categories/spelling (including the documented alias), had non-zero duration and passed validation. Compilation and current Console error checks passed; temporary learning/test state was discarded on leaving Play Mode.
+
+## Shared word-voice gain
+
+ConversationSettings / Word voices / Voice Gain Decibels is the shared control for the player and all four NPC word speakers. Default is +8 dB (about 2.5x signal amplitude), adjustable from -12 to +12 dB. WordVoicePlayer applies gain through PlayOneShot when each queued word begins. Its busy/queue/stop behaviour remains intact, and components without settings retain unity gain. Original recordings and sound-effect volumes are unchanged.
+
+All scene word speakers reference the shared ConversationSettings asset. NPC voice AudioSources retain directional 3D positioning but now use Min Distance 8, avoiding attenuation within normal camera-to-speaker conversation distance. Beyond that radius they still fade toward the existing 20-unit maximum. The player voice remains 2D.
+
+Read-only analysis of all 196 recordings found a maximum sample peak of 0.371; the +8 dB default brings that to approximately 0.933 for a solo recording. Play Mode checked amplified output, sequential NPC word playback, natural completion and StopSpeech cleanup. Compilation and current Console error checks passed. Temporary audio-test objects and runtime state were discarded; no audio files were rewritten.
+## Reliable Remote introduction
+
+MiaNPC now uses the existing NpcIntroduction component to say "You want remote" on her first completed conversation and teach the Noun Remote. After that she returns to normal replies; saying Remote to her triggers the existing location clue. ProgressReset makes the introduction available again.
+
+Previously Remote depended on random replies, but noun echoing reserved the only noun slot in Mia's available 2-4-word patterns, preventing a new noun while responding to a player's noun. This story-critical word now has a guaranteed introduction without changing ordinary echoing or NPC vocabulary sizes.
+
+Play Mode verified Remote was unknown initially, learned on Mia's first reply, and the introduction was consumed. A subsequent sentence containing Remote produced the existing location clue. ResetProgress removed Remote and restored the introduction. Runtime test progress was discarded on leaving Play Mode.
+## TV interaction and power-word audio correction
+
+Removed the explicit player WordVoicePlayer.PlayWord call from CompleteTelevisionVideo. Learning the power word still grants both grammatical forms and shows the discovery presentation, but does not speak its vocabulary recording. Normal dialogue voice playback, the video's own audio and the discovery sound remain separate.
+
+Removed the TV Interaction Orb UI object from DaycareWithNPC. The TV remains directly clickable through WorldConversationInteraction, with the existing range/remote requirements, hover cursor and remote-button sound.
+
+Before the fix, invoking CompleteTelevisionVideo queued player speech. After the fix, Play Mode verified it learned the word without queuing speech, while explicit spoken-word playback still queued normally. A ray aimed at the TV passed hover and direct-click checks and activated WatchingTelevision with no remaining story-orb objects. Script compilation and current Console error/warning checks passed. Temporary runtime positions and progress were discarded on leaving Play Mode.
