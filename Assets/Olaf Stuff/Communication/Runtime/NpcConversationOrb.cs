@@ -14,6 +14,8 @@ namespace Learn2Talk.Communication
         private ConversationPartner displayedPartner;
         private int heldPointer = int.MinValue;
         private bool held;
+        public bool IsInteractable => graphic != null && graphic.enabled && graphic.raycastTarget &&
+            displayedPartner != null && displayedPartner.CanTalk;
         public void Configure(WorldConversationInteraction worldInteraction, ConversationView dialogueView)
         { interaction = worldInteraction; view = dialogueView; }
         private void Awake() { graphic = GetComponent<Image>(); rect = (RectTransform)transform; }

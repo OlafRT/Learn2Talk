@@ -5,9 +5,10 @@ namespace Learn2Talk.Communication
     [CreateAssetMenu(menuName = "Learn2Talk/Conversation Settings")]
     public sealed class ConversationSettings : ScriptableObject
     {
+        public const int MaximumLanguageLevel = 9;
         [Min(1)] public float turnSeconds = 10;
         [Range(1, 12)] public int startingWordSlots = 1;
-        [Range(1, 12)] public int maximumWordSlots = 9;
+        [Range(1, 12)] public int maximumWordSlots = 7;
         [Min(1)] public int experiencePerNewSlot = 5;
         [Range(0.51f, 1)] public float structureWeight = 0.8f;
         [Min(0)] public int baseExperience = 10;

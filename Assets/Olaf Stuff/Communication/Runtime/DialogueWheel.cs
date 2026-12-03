@@ -67,9 +67,19 @@ namespace Learn2Talk.Communication
         { dragging = false; highlighted = -1; pointerId = int.MinValue; SetVerticesDirty(); UpdateLabel(); }
         private void Track(PointerEventData data)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, data.position, data.pressEventCamera, out var point);
-            highlighted = CategoryAt(point - rectTransform.rect.center, Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * 0.5f);
+            highlighted = CategoryAtScreenPoint(data.position, data.pressEventCamera);
             SetVerticesDirty(); UpdateLabel();
+        }
+        private int CategoryAtScreenPoint(Vector2 position, Camera eventCamera)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, position, eventCamera, out var point);
+            return CategoryAt(point - rectTransform.rect.center, Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) * .5f);
+        }
+        public bool CanSelectAt(Vector2 position, Camera eventCamera)
+        {
+            int category = CategoryAtScreenPoint(position, eventCamera);
+            return isActiveAndEnabled && category >= 0 && conversation != null && conversation.State == ConversationState.PlayerTurn &&
+                conversation.Vocabulary.CanUseCategory((WordCategory)category);
         }
         private void UpdateLabel()
         {

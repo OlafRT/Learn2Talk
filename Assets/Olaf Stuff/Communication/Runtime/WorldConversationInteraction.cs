@@ -36,7 +36,8 @@ namespace Learn2Talk.Communication
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
             {
                 var ray = interactionCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
-                if (TryWorldHit(ray, 100, out var hit) && hit.collider.TryGetComponent<StoryInteractable>(out var item)) TryUseStoryObject(item);
+                var item = TryWorldHit(ray, 100, out var hit) ? hit.collider.GetComponentInParent<StoryInteractable>() : null;
+                if (item != null) TryUseStoryObject(item);
             }
             if (Time.unscaledTime >= nextScan) { nextScan = Time.unscaledTime + .1f; FindNearbyPartner(); }
         }
@@ -81,6 +82,12 @@ namespace Learn2Talk.Communication
             return TryWorldHit(new Ray(interactionCamera.transform.position, direction.normalized), direction.magnitude + .1f, out var hit) &&
                 hit.collider.GetComponentInParent<StoryInteractable>() == item;
         }
+        public bool CanHoverStoryObject(Ray ray)
+        {
+            if (!TryWorldHit(ray, 100, out var hit)) return false;
+            var item = hit.collider.GetComponentInParent<StoryInteractable>();
+            return item != null && item.Kind != StoryObjectKind.Exit && CanUseStoryObject(item);
+        }
         public bool TryUseStoryObject(StoryInteractable item)
         {
             if (!CanUseStoryObject(item)) return false;
@@ -102,7 +109,8 @@ namespace Learn2Talk.Communication
         {
             if (conversation == null || conversation.State == ConversationState.PlayerTurn) return false;
             if (!TryWorldHit(ray, 100, out var hit)) return false;
-            if (hit.collider.TryGetComponent<StoryInteractable>(out var item)) return TryUseStoryObject(item);
+            var item = hit.collider.GetComponentInParent<StoryInteractable>();
+            if (item != null) return TryUseStoryObject(item);
             if (conversation.State != ConversationState.Idle && conversation.State != ConversationState.Result) return false;
             var partner = hit.collider.GetComponentInParent<ConversationPartner>();
             if (partner == null || partner.Controller != conversation || !partner.CanTalk) return false;

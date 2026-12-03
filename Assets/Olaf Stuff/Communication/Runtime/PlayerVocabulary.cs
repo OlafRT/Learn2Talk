@@ -22,7 +22,7 @@ namespace Learn2Talk.Communication
         public bool IsCategoryUnlocked(WordCategory category) => Level >= ConversationSettings.UnlockLevel(category);
         public bool CanUseCategory(WordCategory category) => IsCategoryUnlocked(category) && HasKnown(category);
         public int KnownCount => known.Count;
-        public int MaximumLevel => 1 + Mathf.Max(0, settings.maximumWordSlots - settings.startingWordSlots);
+        public int MaximumLevel => ConversationSettings.MaximumLanguageLevel;
         public int Level => Mathf.Min(MaximumLevel, 1 + Experience / ExperienceToNextLevel);
         public bool AtMaximumLevel => Level >= MaximumLevel;
         public int ExperienceToNextLevel => Mathf.Max(1, settings.experiencePerNewSlot);

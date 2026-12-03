@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Learn2Talk.Communication::Learn2Talk.Communication.ConversationSettings
   turnSeconds: 10
   startingWordSlots: 1
-  maximumWordSlots: 9
+  maximumWordSlots: 7
   experiencePerNewSlot: 5
   structureWeight: 0.8
   baseExperience: 10
