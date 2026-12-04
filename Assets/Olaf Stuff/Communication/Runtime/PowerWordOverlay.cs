@@ -39,6 +39,7 @@ namespace Learn2Talk.Communication
         public void Stop() { watching = false; watchingDarkness = revealStartDarkness = 0; duration = 0; enabled = false; }
         private void Update()
         {
+            if (Time.timeScale <= 0) return;
             if (source == null || player == null || view == null || !watching && (elapsed += Time.unscaledDeltaTime) >= duration) { Stop(); return; }
             SetVerticesDirty();
         }

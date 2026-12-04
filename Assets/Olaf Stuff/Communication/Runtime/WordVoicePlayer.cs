@@ -27,7 +27,7 @@ namespace Learn2Talk.Communication
         }
         private void Update()
         {
-            if (source == null || source.isPlaying || pending.Count == 0) return;
+            if (Time.timeScale <= 0 || source == null || source.isPlaying || pending.Count == 0) return;
             source.clip = pending.Dequeue().voiceClip;
             float gain = settings != null ? Mathf.Pow(10, settings.voiceGainDecibels / 20) : 1;
             source.PlayOneShot(source.clip, gain);

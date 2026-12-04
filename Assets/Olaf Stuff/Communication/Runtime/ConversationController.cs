@@ -82,6 +82,7 @@ namespace Learn2Talk.Communication
         }
         private void Update()
         {
+            if (Time.timeScale <= 0) return;
             if (State == ConversationState.PlayerTurn)
             {
                 TimeRemaining = Mathf.Max(0, TimeRemaining - Time.deltaTime);

@@ -25,12 +25,8 @@ namespace Learn2Talk.Communication
         private Vector3 Origin => playerOrigin != null ? playerOrigin.position : interactionCamera != null ? interactionCamera.transform.position : transform.position;
         private void Update()
         {
-            if (conversation == null) return;
-            if (conversation.IsConversationActive)
-            {
-                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) conversation.EndConversation();
-                if (conversation.State == ConversationState.PlayerTurn) return;
-            }
+            if (conversation == null || Time.timeScale <= 0) return;
+            if (conversation.State == ConversationState.PlayerTurn) return;
             activePartner = null;
             if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && interactionCamera != null &&
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))

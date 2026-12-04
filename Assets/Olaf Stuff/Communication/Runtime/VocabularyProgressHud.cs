@@ -78,6 +78,7 @@ namespace Learn2Talk.Communication
         }
         private void Update()
         {
+            if (Time.timeScale <= 0) return;
             if (vocabulary == null) return;
             UpdateCategoryNotification();
             experienceBar.SetValueWithoutNotify(Mathf.MoveTowards(experienceBar.value, targetProgress, Time.unscaledDeltaTime * 1.5f));
